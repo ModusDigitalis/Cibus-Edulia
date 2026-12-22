@@ -74,8 +74,16 @@ class RecipeViewModel(
         val customTextSecHex = prefs.getLong("custom_text_sec_hex", -1L).takeIf { it != -1L } ?: com.example.model.DefaultKitchenPalette.TEXT_SECONDARY_HEX
         val restName = prefs.getString("restaurant_name", "Brigata Centrale") ?: "Brigata Centrale"
         val chefName = prefs.getString("chef_name", "Executive Chef") ?: "Executive Chef"
-        val rawRemote = prefs.getString("remote_server_ip", "https://cibusedulia.github.io/CibusEdulia/") ?: "https://cibusedulia.github.io/CibusEdulia/"
-        val remoteIp = if (rawRemote == "192.168.1.100:8080" || rawRemote.isBlank()) "https://cibusedulia.github.io/CibusEdulia/" else rawRemote
+        val defaultRemote = "https://modusdigitalis.github.io/cibusedulia/"
+        val rawRemote = prefs.getString("remote_server_ip", defaultRemote) ?: defaultRemote
+        val remoteIp = when {
+            rawRemote == "192.168.1.100:8080" || rawRemote.isBlank() -> defaultRemote
+            rawRemote.contains("cibusedulia.github.io", ignoreCase = true) -> {
+                prefs.edit().putString("remote_server_ip", defaultRemote).apply()
+                defaultRemote
+            }
+            else -> rawRemote
+        }
         val autoSync = prefs.getBoolean("auto_sync", false)
         val lastSyncTs = prefs.getLong("last_sync_ts", 0L)
         val lastSyncCount = prefs.getInt("last_sync_count", 0)

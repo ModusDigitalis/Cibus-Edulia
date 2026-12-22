@@ -990,7 +990,7 @@ fun ProfileScreen(
                                 context.startActivity(
                                     Intent(
                                         Intent.ACTION_VIEW,
-                                        Uri.parse("https://cibusedulia.github.io/CibusEdulia/privacy.html")
+                                        Uri.parse("https://modusdigitalis.github.io/cibusedulia/privacy.html")
                                     )
                                 )
                             }

@@ -782,7 +782,7 @@
         <img id="srvQrImg" src="" alt="QR" style="width:84px;height:84px;border-radius:10px;background:#fff;padding:4px;flex-shrink:0;">
         <div style="flex:1;min-width:0;">
           <div style="font-size:12px;font-weight:800;color:var(--text);margin-bottom:4px;">Link Diretto GitHub Pages / iOS</div>
-          <code id="srvCurrentUrl" style="display:block;color:var(--primary);font-size:13px;font-weight:800;word-break:break-all;margin-bottom:8px;">https://cibusedulia.github.io/CibusEdulia/</code>
+          <code id="srvCurrentUrl" style="display:block;color:var(--primary);font-size:13px;font-weight:800;word-break:break-all;margin-bottom:8px;">https://modusdigitalis.github.io/cibusedulia/</code>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn btn-tint" style="padding:6px 12px;font-size:11px;" onclick="copyServerUrl()">📋 Copia Link</button>
             <button class="btn btn-surface" style="padding:6px 12px;font-size:11px;" onclick="window.open(document.getElementById('srvCurrentUrl').innerText, '_blank')">🌐 Apri</button>
@@ -796,11 +796,11 @@
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
           <div>
             <label class="field-label" style="margin-top:0;font-size:10px;">Account GitHub (Username)</label>
-            <input type="text" id="ghAccountInput" class="text-input" placeholder="es. mio-account" oninput="previewGithubAccountUrl()">
+            <input type="text" id="ghAccountInput" class="text-input" placeholder="es. ModusDigitalis" oninput="previewGithubAccountUrl()">
           </div>
           <div>
             <label class="field-label" style="margin-top:0;font-size:10px;">Nome Repository</label>
-            <input type="text" id="ghRepoInput" class="text-input" placeholder="es. CibusEdulia" oninput="previewGithubAccountUrl()">
+            <input type="text" id="ghRepoInput" class="text-input" placeholder="es. cibusedulia" oninput="previewGithubAccountUrl()">
           </div>
         </div>
         <label class="field-label" style="margin-top:0;font-size:10px;">URL Completo GitHub Pages</label>
@@ -1838,9 +1838,9 @@
     customTextPrimaryColor: "#F4F7F5",
     customTextSecColor: "#94A89E",
     showEsp32Option: false,
-    githubAccount: "cibusedulia",
-    githubRepo: "CibusEdulia",
-    githubPagesUrl: "https://cibusedulia.github.io/CibusEdulia/",
+    githubAccount: "ModusDigitalis",
+    githubRepo: "cibusedulia",
+    githubPagesUrl: "https://modusdigitalis.github.io/cibusedulia/",
     categoryOrder: DEFAULT_CATEGORIES_ORDER.slice()
   };
 
@@ -2221,15 +2221,15 @@
     document.getElementById('headerBrigadeSub').innerText = `${appSettings.restaurantName} • ${appSettings.chefName}`;
     const defaultGhUrl = (window.location.hostname.includes('github.io'))
       ? window.location.href.split('?')[0].split('#')[0]
-      : 'https://cibusedulia.github.io/CibusEdulia/';
+      : 'https://modusdigitalis.github.io/cibusedulia/';
     const ghPageUrl = (appSettings.githubPagesUrl && appSettings.githubPagesUrl.trim()) ? appSettings.githubPagesUrl.trim() : defaultGhUrl;
     document.getElementById('srvCurrentUrl').innerText = ghPageUrl;
     document.getElementById('srvQrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=6&data=${encodeURIComponent(ghPageUrl)}`;
     const accEl = document.getElementById('ghAccountInput');
     const repoEl = document.getElementById('ghRepoInput');
     const fullUrlEl = document.getElementById('ghFullUrlInput');
-    if (accEl && document.activeElement !== accEl) accEl.value = appSettings.githubAccount || 'cibusedulia';
-    if (repoEl && document.activeElement !== repoEl) repoEl.value = appSettings.githubRepo || 'CibusEdulia';
+    if (accEl && document.activeElement !== accEl) accEl.value = appSettings.githubAccount || 'ModusDigitalis';
+    if (repoEl && document.activeElement !== repoEl) repoEl.value = appSettings.githubRepo || 'cibusedulia';
     if (fullUrlEl && document.activeElement !== fullUrlEl) fullUrlEl.value = ghPageUrl;
     document.getElementById('srvRecipeCountBadge').innerText = `${allRecipes.length} ricette`;
     document.getElementById('esp32SectionCard').style.display = appSettings.showEsp32Option ? 'block' : 'none';
@@ -5016,9 +5016,9 @@
       fullUrl += '/';
     }
     const ghMatch = fullUrl.match(/^https?:\/\/([^\.]+)\.github\.io\/([^\/]*)/i);
-    appSettings.githubAccount = acc || (ghMatch ? ghMatch[1] : 'cibusedulia');
-    appSettings.githubRepo = repo || (ghMatch && ghMatch[2] ? ghMatch[2] : 'CibusEdulia');
-    appSettings.githubPagesUrl = fullUrl || 'https://cibusedulia.github.io/CibusEdulia/';
+    appSettings.githubAccount = acc || (ghMatch ? ghMatch[1] : 'ModusDigitalis');
+    appSettings.githubRepo = repo || (ghMatch && ghMatch[2] ? ghMatch[2] : 'cibusedulia');
+    appSettings.githubPagesUrl = fullUrl || 'https://modusdigitalis.github.io/cibusedulia/';
     saveCachedState();
     updateGlobalUi();
     showToast(`Account GitHub impostato: ${appSettings.githubAccount}`, "👤");
@@ -6229,6 +6229,18 @@
     ['adsenseClientId', 'adsenseSlotId', 'gdprPersonalizedAds'].forEach((f) => {
       if (f in appSettings) { delete appSettings[f]; purged = true; }
     });
+    if ((appSettings.githubPagesUrl || '').toLowerCase().includes('cibusedulia.github.io')) {
+      appSettings.githubAccount = 'ModusDigitalis';
+      appSettings.githubRepo = 'cibusedulia';
+      appSettings.githubPagesUrl = 'https://modusdigitalis.github.io/cibusedulia/';
+      purged = true;
+    } else if ((appSettings.githubAccount || '').toLowerCase() === 'cibusedulia') {
+      appSettings.githubAccount = 'ModusDigitalis';
+      if ((appSettings.githubRepo || '').toLowerCase() === 'cibusedulia') {
+        appSettings.githubRepo = 'cibusedulia';
+      }
+      purged = true;
+    }
     if (purged) saveCachedState();
   }
   updateGlobalUi();

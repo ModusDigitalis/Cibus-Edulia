@@ -100,7 +100,7 @@ fun LocalServerScreen(
     val context = LocalContext.current
     val scrollState = rememberScrollState()
 
-    val defaultGithubUrl = "https://cibusedulia.github.io/CibusEdulia/"
+    val defaultGithubUrl = "https://modusdigitalis.github.io/cibusedulia/"
     var githubUrlInput by remember(settings.remoteServerIp) {
         val saved = settings.remoteServerIp.trim()
         mutableStateOf(
@@ -113,10 +113,10 @@ fun LocalServerScreen(
         Regex("^https?://([^.]+)\\.github\\.io/([^/]*)", RegexOption.IGNORE_CASE).find(githubUrlInput)
     }
     var githubAccountInput by remember(settings.remoteServerIp) {
-        mutableStateOf(initialGhMatch?.groupValues?.getOrNull(1) ?: "cibusedulia")
+        mutableStateOf(initialGhMatch?.groupValues?.getOrNull(1) ?: "ModusDigitalis")
     }
     var githubRepoInput by remember(settings.remoteServerIp) {
-        mutableStateOf(initialGhMatch?.groupValues?.getOrNull(2)?.ifBlank { "CibusEdulia" } ?: "CibusEdulia")
+        mutableStateOf(initialGhMatch?.groupValues?.getOrNull(2)?.ifBlank { "cibusedulia" } ?: "cibusedulia")
     }
 
     val effectiveGithubUrl = githubUrlInput.trim().ifBlank { defaultGithubUrl }
@@ -634,7 +634,7 @@ fun LocalServerScreen(
                             }
                         },
                         label = { Text("Account GitHub", fontSize = 11.sp) },
-                        placeholder = { Text("es. mio-account", color = RicetteTextMuted, fontSize = 12.sp) },
+                        placeholder = { Text("es. ModusDigitalis", color = RicetteTextMuted, fontSize = 12.sp) },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -664,7 +664,7 @@ fun LocalServerScreen(
                             }
                         },
                         label = { Text("Repository", fontSize = 11.sp) },
-                        placeholder = { Text("es. CibusEdulia", color = RicetteTextMuted, fontSize = 12.sp) },
+                        placeholder = { Text("es. cibusedulia", color = RicetteTextMuted, fontSize = 12.sp) },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(

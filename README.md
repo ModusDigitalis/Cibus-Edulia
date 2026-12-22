@@ -1,16 +1,15 @@
-## Hi there 👋
+# Cibus Edulia
 
-<!--
-**CibusEdulia/CibusEdulia** is a ✨ _special_ ✨ repository because its `README.md` (this file) appears on your GitHub profile.
+Ricettario professionale per brigata di cucina con schede tecniche, calcolatori di produzione, planner di linea, gestione magazzino e sincronizzazione locale offline (Android & Web/iOS PWA).
 
-Here are some ideas to get you started:
+## Collegamenti Ufficiali
 
-- 🔭 I’m currently working on ...
-- 🌱 I’m currently learning ...
-- 👯 I’m looking to collaborate on ...
-- 🤔 I’m looking for help with ...
-- 💬 Ask me about ...
-- 📫 How to reach me: ...
-- 😄 Pronouns: ...
-- ⚡ Fun fact: ...
--->
+- **Repository GitHub:** https://github.com/ModusDigitalis/cibusedulia
+- **WebApp / PWA (iOS & Android):** https://modusdigitalis.github.io/cibusedulia/
+- **Privacy Policy (Google Play Console):** https://modusdigitalis.github.io/cibusedulia/privacy.html
+- **Pacchetto Android (`applicationId`):** `com.cibusedulia.app`
+- **Versione attuale:** `1.2.0` (`versionCode = 3`)
+
+## Contatti
+
+Per supporto o richieste relative alla privacy: `ioanflorin.perta@gmail.com`
