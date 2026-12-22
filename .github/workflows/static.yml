@@ -1,0 +1,53 @@
+# Simple workflow for deploying static content (index.html) to GitHub Pages
+name: Deploy static content to Pages
+
+on:
+  # Runs on pushes targeting the default branch
+  push:
+    branches: ["main", "master"]
+
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Cancel any previous stuck or in-progress run immediately
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  # Single deploy job for the static index.html Web App
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Prepare Web Project (index.html)
+        run: |
+          mkdir -p _site/docs
+          cp index.html _site/index.html
+          cp 404.html _site/404.html
+          cp manifest.json _site/manifest.json
+          touch _site/.nojekyll
+          cp docs/index.html _site/docs/index.html
+          cp docs/404.html _site/docs/404.html
+          cp docs/manifest.json _site/docs/manifest.json
+          touch _site/docs/.nojekyll
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: './_site'
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

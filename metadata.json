@@ -1,0 +1,6 @@
+{
+  "name": "Cibus Edulia",
+  "description": "Cibus Edulia - Ricettario professionale per brigata di cucina con schede tecniche, food cost, planner, gestione magazzino e sincronizzazione locale offline.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
