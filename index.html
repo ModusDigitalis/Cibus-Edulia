@@ -518,15 +518,28 @@
   .cal-slot.today:not(.selected) { border-color: rgba(16,185,129,0.75); }
   .cal-slot.rest:not(.selected) { background: rgba(100,116,139,0.14); color: var(--text-muted); }
   .cal-slot.has-event:not(.selected) { border-color: rgba(245,158,11,0.7); }
-  .cal-dots { display: flex; gap: 3px; height: 6px; align-items: center; }
-  .cal-dot { width: 5px; height: 5px; border-radius: 50%; }
+  .cal-dots { display: flex; gap: 2.5px; height: 8px; align-items: center; justify-content: center; margin-top: 2px; }
+  .cal-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+  .cal-dot-plus { font-size: 8.5px; font-weight: 900; line-height: 8px; font-family: var(--font-mono); }
+  .todo-color-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 8px; }
+  .todo-color-btn {
+    width: 48px; height: 48px; border-radius: 50%; border: none; background: transparent;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+  }
+  .todo-color-dot {
+    width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.28);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 900;
+    transition: transform 0.14s ease, width 0.14s ease, height 0.14s ease;
+  }
+  .todo-color-btn.selected .todo-color-dot { width: 34px; height: 34px; border: 2.5px solid #FFFFFF; }
   .cal-month-grid {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
-    gap: 4px;
-    margin-top: 8px;
+    gap: 2px;
+    margin-top: 4px;
   }
   .cal-month-cell {
+    position: relative;
     min-height: 44px;
     border-radius: 10px;
     display: flex;
@@ -537,11 +550,15 @@
     font-weight: 700;
     cursor: pointer;
     border: 1px solid transparent;
+    padding: 3px 1px;
   }
-  .cal-month-cell.other-month { opacity: 0.35; }
-  .cal-month-cell.selected { background: var(--primary); color: #04120C; }
-  .cal-month-cell.today:not(.selected) { border-color: var(--primary); }
-  .cal-month-cell.rest:not(.selected) { background: rgba(100,116,139,0.16); color: var(--text-muted); }
+  .cal-month-cell.other-month { opacity: 0.42; }
+  .cal-month-cell.selected { background: var(--primary); color: var(--on-primary); font-weight: 800; }
+  .cal-month-cell.today:not(.selected) { border: 1.5px solid var(--primary); }
+  .cal-month-cell.has-event:not(.selected):not(.other-month) { border-color: rgba(245,158,11,0.65); }
+  .cal-month-cell.rest:not(.selected):not(.other-month) { background: rgba(100,116,139,0.16); color: var(--text-muted); }
+  .cal-event-pip { position: absolute; top: 4px; right: 4px; width: 4.5px; height: 4.5px; border-radius: 50%; background: #F59E0B; }
+  .cal-month-cell.selected .cal-event-pip { background: var(--on-primary); }
   .scope-bar {
     display: flex;
     gap: 4px;
@@ -847,35 +864,29 @@
     </button>
   </div>
 
-  <div class="planner-panel" id="plannerCalendarCard" style="padding:10px 12px;margin-bottom:12px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
-      <button type="button" onclick="togglePlannerMonthGrid()" style="background:transparent;border:none;color:var(--text);font-size:14.5px;font-weight:800;display:inline-flex;align-items:center;gap:6px;cursor:pointer;min-height:40px;padding:0 4px;">
-        <span id="plannerMonthLabel">Calendario</span>
-        <span id="plannerMonthArrow" style="font-size:11px;color:var(--text-sec);">▼</span>
-      </button>
-      <div style="display:flex;align-items:center;gap:6px;">
-        <button id="plannerTodayBtn" type="button" class="btn btn-tint" style="display:none;padding:5px 10px;font-size:11px;min-height:36px;" onclick="selectPlannerDate(getTodayIso())">Oggi</button>
-        <button type="button" class="circle-btn" style="width:38px;height:38px;" onclick="openCalendarQuickAddMenu()" title="Aggiungi evento o turno" aria-label="Aggiungi evento o turno">
-          <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+  <div class="planner-panel" id="plannerCalendarCard" style="padding:8px 8px 10px;margin-bottom:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:4px;">
+      <div style="display:flex;align-items:center;gap:2px;min-width:0;">
+        <button type="button" class="circle-btn" style="width:44px;height:44px;border:none;background:transparent;" onclick="shiftPlannerDisplayMonth(-1)" title="Mese precedente" aria-label="Mese precedente">‹</button>
+        <span id="plannerMonthLabel" style="font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Calendario</span>
+        <button type="button" class="circle-btn" style="width:44px;height:44px;border:none;background:transparent;" onclick="shiftPlannerDisplayMonth(1)" title="Mese successivo" aria-label="Mese successivo">›</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+        <button id="plannerTodayBtn" type="button" class="btn btn-tint" style="display:none;padding:4px 10px;font-size:11.5px;min-height:40px;" onclick="selectPlannerDate(getTodayIso())">Oggi</button>
+        <button type="button" class="circle-btn" style="width:44px;height:44px;border:none;background:transparent;color:var(--primary);" onclick="openCalendarQuickAddMenu()" title="Evento o stato giorno" aria-label="Evento o stato giorno">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
         </button>
       </div>
     </div>
 
-    <div id="plannerScrollStrip" class="cal-strip"></div>
-
-    <div id="plannerMonthGridWrap" style="display:none;margin-top:8px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-        <button type="button" class="circle-btn" style="width:36px;height:36px;" onclick="shiftPlannerDisplayMonth(-1)" title="Mese precedente">‹</button>
-        <span id="plannerGridMonthTitle" style="font-size:13px;font-weight:800;"></span>
-        <button type="button" class="circle-btn" style="width:36px;height:36px;" onclick="shiftPlannerDisplayMonth(1)" title="Mese successivo">›</button>
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:10.5px;font-weight:800;color:var(--text-muted);">
-        <span>L</span><span>M</span><span>M</span><span>G</span><span>V</span><span>S</span><span>D</span>
+    <div id="plannerMonthGridWrap">
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:10px;font-weight:800;color:var(--text-muted);font-family:var(--font-mono);margin-bottom:2px;">
+        <span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span>
       </div>
       <div id="plannerMonthGrid" class="cal-month-grid"></div>
     </div>
 
-    <div id="plannerSelectedMetaRow" style="display:none;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap;">
+    <div id="plannerSelectedMetaRow" style="display:none;align-items:center;gap:6px;margin-top:8px;padding:0 4px;flex-wrap:wrap;">
       <span id="plannerSelectedEventSub" style="display:none;background:rgba(245,158,11,0.16);color:#F59E0B;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;cursor:pointer;" onclick="openDayEventModal()"></span>
       <span id="plannerSelectedRestChip" style="display:none;background:var(--surface);color:var(--text-sec);font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;cursor:pointer;" onclick="toggleSelectedWorkDay()">Riposo</span>
     </div>
@@ -1327,6 +1338,12 @@
       <p style="font-size:12px;color:var(--text-sec);margin:0 0 14px 0;">Tocca il selettore colore o apri i cursori RGB/HEX per personalizzare ogni elemento senza temi fissi:</p>
       <div id="colorParamsContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
       <button id="btnResetCustomColors" class="btn btn-surface" style="width:100%;margin-top:14px;display:none;" onclick="resetCustomThemeColors()">↺ Ripristina Tutti i Colori Iniziali</button>
+    </div>
+
+    <div style="font-size:11px;font-weight:800;color:var(--text-sec);letter-spacing:0.8px;margin:0 0 6px 4px;">COLORI TO-DO</div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:18px;padding:14px;margin-bottom:18px;">
+      <div id="todoColorsSettingsContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <button id="btnResetTodoColors" class="btn btn-surface" style="width:100%;margin-top:10px;display:none;" onclick="resetTodoColors()">↺ Ripristina</button>
     </div>
 
     <div style="font-size:11px;font-weight:800;color:var(--text-sec);letter-spacing:0.8px;margin:0 0 6px 4px;">IDENTITÀ CUCINA E BRIGATA</div>
@@ -1847,6 +1864,9 @@
     <label class="field-label">Titolo / Descrizione *</label>
     <textarea id="tmTitle" class="text-area" rows="2" placeholder="es. Preparare 30 porzioni di Risotto..."></textarea>
 
+    <div id="tmColorPickerRow" class="todo-color-row"></div>
+    <div id="tmColorLabel" style="text-align:center;font-size:11.5px;font-weight:800;margin:2px 0 4px;"></div>
+
     <label class="field-label">Ripeti nei giorni (clicca i giorni desiderati)</label>
     <div id="tmRepeatDaysRow" class="repeat-days-row"></div>
     <div id="tmRepeatHint" style="font-size:11px;color:var(--text-muted);margin-top:4px;">Solo data selezionata</div>
@@ -2349,6 +2369,41 @@
 
   let activeWebColorParamKey = "customBgColor";
 
+  const DEFAULT_TODO_COLORS = [
+    { index: 0, label: "Generale", color: "#10B981" },
+    { index: 1, label: "Spesa", color: "#38BDF8" },
+    { index: 2, label: "Priorità", color: "#F59E0B" },
+    { index: 3, label: "Urgente", color: "#EF4444" },
+    { index: 4, label: "Personale", color: "#A855F7" }
+  ];
+  const TODO_QUICK_PALETTE = [
+    "#10B981", "#14B8A6", "#06B6D4", "#38BDF8",
+    "#3B82F6", "#6366F1", "#A855F7", "#EC4899",
+    "#EF4444", "#F97316", "#F59E0B", "#84CC16"
+  ];
+  let activeTodoColorSlotIdx = null;
+  let tmColorIndex = 0;
+
+  function normalizeTodoColors(raw) {
+    return DEFAULT_TODO_COLORS.map((def, i) => {
+      const found = Array.isArray(raw) ? raw.find(x => x && Number(x.index) === i) || raw[i] : null;
+      const lbl = found && typeof found.label === 'string' && found.label.trim() ? found.label.trim().slice(0, 16) : def.label;
+      const colRaw = found && (found.color || found.colorHex);
+      const col = (typeof colRaw === 'string' && /^#[0-9A-Fa-f]{6}$/.test(colRaw.trim())) ? colRaw.trim().toUpperCase() : def.color;
+      return { index: i, label: lbl, color: col };
+    });
+  }
+  function getTodoColorSlots() {
+    return normalizeTodoColors(appSettings.todoColors);
+  }
+  function colorContrastText(hex) {
+    const clean = (hex || '#10B981').replace('#', '');
+    const r = parseInt(clean.substring(0, 2), 16) || 0;
+    const g = parseInt(clean.substring(2, 4), 16) || 0;
+    const b = parseInt(clean.substring(4, 6), 16) || 0;
+    return ((r * 0.299) + (g * 0.587) + (b * 0.114)) > 145 ? '#0A0F14' : '#FFFFFF';
+  }
+
   let allRecipes = [];
   let allTasks = [];
   let appSettings = {
@@ -2365,7 +2420,8 @@
     githubAccount: "ModusDigitalis",
     githubRepo: "cibusedulia",
     githubPagesUrl: "https://modusdigitalis.github.io/cibusedulia/",
-    categoryOrder: DEFAULT_CATEGORIES_ORDER.slice()
+    categoryOrder: DEFAULT_CATEGORIES_ORDER.slice(),
+    todoColors: DEFAULT_TODO_COLORS.map(x => Object.assign({}, x))
   };
 
   let selectedCategory = "TUTTE";
@@ -2820,7 +2876,13 @@
           : DEFAULT_CATEGORIES_ORDER.slice();
         if (!incomingOrder.includes("PREFERITI")) incomingOrder.splice(1, 0, "PREFERITI");
         if (!incomingOrder.includes("TUTTE")) incomingOrder.unshift("TUTTE");
-        appSettings = Object.assign(appSettings, data.settings, { categoryOrder: incomingOrder });
+        const incomingTodoColors = Array.isArray(data.settings.todoColors)
+          ? normalizeTodoColors(data.settings.todoColors)
+          : getTodoColorSlots();
+        appSettings = Object.assign(appSettings, data.settings, {
+          categoryOrder: incomingOrder,
+          todoColors: incomingTodoColors
+        });
       }
       saveCachedState();
       setSyncIndicator(true);
@@ -5562,75 +5624,56 @@
 
   function renderPlannerCalendar() {
     const todayIso = getTodayIso();
+    const todayDt = isoToDate(todayIso);
     const lbl = document.getElementById('plannerMonthLabel');
     if (lbl) lbl.innerText = formatItalianMonth(plannerDisplayYear, plannerDisplayMonth);
-    const arrow = document.getElementById('plannerMonthArrow');
-    if (arrow) arrow.innerText = plannerMonthExpanded ? '▲' : '▼';
+    const isViewingToday = selectedPlannerDateIso === todayIso &&
+      plannerDisplayYear === todayDt.getFullYear() &&
+      plannerDisplayMonth === todayDt.getMonth();
     const todayBtn = document.getElementById('plannerTodayBtn');
-    if (todayBtn) todayBtn.style.display = (selectedPlannerDateIso !== todayIso) ? 'inline-flex' : 'none';
+    if (todayBtn) todayBtn.style.display = isViewingToday ? 'none' : 'inline-flex';
 
-    const stripEl = document.getElementById('plannerScrollStrip');
-    if (stripEl) {
-      const todayDate = isoToDate(todayIso);
-      const selDate = isoToDate(selectedPlannerDateIso);
-      const diffDays = Math.abs(Math.round((selDate - todayDate) / 86400000));
-      const baseDate = diffDays > 14 ? new Date(selDate.getFullYear(), selDate.getMonth(), selDate.getDate() - 12) : new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate() - 8);
-      let html = '';
-      for (let i = 0; i < 36; i++) {
-        const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + i);
+    const gridEl = document.getElementById('plannerMonthGrid');
+    if (gridEl) {
+      const colorSlots = getTodoColorSlots();
+      const first = new Date(plannerDisplayYear, plannerDisplayMonth, 1);
+      const leading = (first.getDay() + 6) % 7;
+      const start = new Date(plannerDisplayYear, plannerDisplayMonth, 1 - leading);
+      let gridHtml = '';
+      for (let i = 0; i < 42; i++) {
+        const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
         const iso = dateToIso(d);
         const dk = isoToDayKey(iso);
-        const dayMeta = DAYS_LIST.find(x => x.key === dk) || DAYS_LIST[0];
         const entry = calendarDaysMap[iso];
         const isWork = entry ? entry.isWorkDay !== false : true;
-        const hasEvent = entry && entry.eventTitle;
+        const hasEvent = !!(entry && entry.eventTitle);
         const isSel = iso === selectedPlannerDateIso;
         const isToday = iso === todayIso;
-        const cnt = allTasks.filter(t => taskMatchesDate(t, iso, dk)).length;
-        html += `<div class="cal-slot ${isSel ? 'selected' : ''} ${isToday ? 'today' : ''} ${!isWork ? 'rest' : ''} ${hasEvent ? 'has-event' : ''}" data-date="${iso}" onclick="selectPlannerDate('${iso}')">
-          <span style="font-size:9.5px;font-weight:700;opacity:0.85;">${dayMeta.short}</span>
-          <span style="font-size:14.5px;font-weight:800;">${d.getDate()}</span>
-          <div class="cal-dots">
-            ${(cnt > 0 || !isWork) ? `<span class="cal-dot" style="background:${isSel ? '#04120C' : (!isWork ? '#64748B' : 'var(--primary)')};"></span>` : ''}
-            ${hasEvent ? `<span class="cal-dot" style="background:${isSel ? '#04120C' : '#F59E0B'};"></span>` : ''}
-          </div>
+        const inMonth = d.getMonth() === plannerDisplayMonth;
+
+        // Distinct color indices from active (non-completed) tasks matching this date
+        const colorSet = [];
+        allTasks.forEach(t => {
+          if (!t.completed && taskMatchesDate(t, iso, dk)) {
+            const ci = Math.max(0, Math.min(4, parseInt(t.colorIndex, 10) || 0));
+            if (!colorSet.includes(ci)) colorSet.push(ci);
+          }
+        });
+        colorSet.sort((a, b) => a - b);
+        const visDots = colorSet.slice(0, 3);
+        const hasOverflow = colorSet.length > 3;
+        const dotsHtml = visDots.map(ci => {
+          const col = isSel ? 'var(--on-primary)' : colorSlots[ci].color;
+          return `<span class="cal-dot" style="background:${col};"></span>`;
+        }).join('') + (hasOverflow ? `<span class="cal-dot-plus" style="color:${isSel ? 'var(--on-primary)' : 'var(--text-sec)'};">+</span>` : '');
+
+        gridHtml += `<div class="cal-month-cell ${inMonth ? '' : 'other-month'} ${isSel ? 'selected' : ''} ${isToday ? 'today' : ''} ${hasEvent ? 'has-event' : ''} ${!isWork && inMonth ? 'rest' : ''}" data-date="${iso}" onclick="selectPlannerDate('${iso}')">
+          ${hasEvent ? `<span class="cal-event-pip"></span>` : ''}
+          <span style="line-height:14px;">${d.getDate()}</span>
+          <div class="cal-dots">${dotsHtml}</div>
         </div>`;
       }
-      stripEl.innerHTML = html;
-      const selSlot = stripEl.querySelector('.cal-slot.selected');
-      if (selSlot && typeof selSlot.scrollIntoView === 'function') {
-        selSlot.scrollIntoView({ inline: 'center', behavior: 'smooth', block: 'nearest' });
-      }
-    }
-
-    const wrap = document.getElementById('plannerMonthGridWrap');
-    if (wrap) {
-      wrap.style.display = plannerMonthExpanded ? 'block' : 'none';
-      if (plannerMonthExpanded) {
-        document.getElementById('plannerGridMonthTitle').innerText = formatItalianMonth(plannerDisplayYear, plannerDisplayMonth);
-        const first = new Date(plannerDisplayYear, plannerDisplayMonth, 1);
-        const leading = (first.getDay() + 6) % 7;
-        const start = new Date(plannerDisplayYear, plannerDisplayMonth, 1 - leading);
-        let gridHtml = '';
-        for (let i = 0; i < 42; i++) {
-          const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
-          const iso = dateToIso(d);
-          const entry = calendarDaysMap[iso];
-          const isWork = entry ? entry.isWorkDay !== false : true;
-          const hasEvent = entry && entry.eventTitle;
-          const isSel = iso === selectedPlannerDateIso;
-          const isToday = iso === todayIso;
-          const inMonth = d.getMonth() === plannerDisplayMonth;
-          gridHtml += `<div class="cal-month-cell ${inMonth ? '' : 'other-month'} ${isSel ? 'selected' : ''} ${isToday ? 'today' : ''} ${!isWork && inMonth ? 'rest' : ''}" data-date="${iso}" onclick="selectPlannerDate('${iso}')">
-            <span>${d.getDate()}</span>
-            <div class="cal-dots">
-              ${!isWork && inMonth ? `<span class="cal-dot" style="width:4px;height:4px;background:${isSel ? '#04120C' : '#64748B'};"></span>` : ''}
-              ${hasEvent ? `<span class="cal-dot" style="width:4px;height:4px;background:${isSel ? '#04120C' : '#F59E0B'};"></span>` : ''}
-            </div>
-          </div>`;
-        }
-        document.getElementById('plannerMonthGrid').innerHTML = gridHtml;
-      }
+      gridEl.innerHTML = gridHtml;
     }
 
     const selEntry = calendarDaysMap[selectedPlannerDateIso] || { isWorkDay: true, eventTitle: '' };
@@ -5961,17 +6004,26 @@
       return;
     }
 
-    listEl.innerHTML = scopedTasks.map(t => `
+    const colorSlots = getTodoColorSlots();
+    listEl.innerHTML = scopedTasks.map(t => {
+      const ci = Math.max(0, Math.min(4, parseInt(t.colorIndex, 10) || 0));
+      const accent = colorSlots[ci].color;
+      const tickColor = colorContrastText(accent);
+      const checkStyle = t.completed
+        ? `width:22px;height:22px;border-radius:50%;flex-shrink:0;font-size:12px;background:${accent};border:2px solid ${accent};color:${tickColor};`
+        : `width:22px;height:22px;border-radius:50%;flex-shrink:0;font-size:12px;background:transparent;border:2px solid ${accent};`;
+      return `
       <div class="swipe-wrap" data-swipe-type="task" data-drag-type="task" data-id="${escHtml(t.id)}" data-label="${escHtml(t.title)}">
         <div class="swipe-bg edit">✎ Modifica</div>
         <div class="swipe-bg del">🗑 Elimina</div>
         <div class="swipe-fg minimal-task-row ${t.completed ? 'done' : ''}" onclick="toggleTaskNow('${escHtml(t.id)}')">
-          <div class="task-check ${t.completed ? 'checked' : ''}" style="width:22px;height:22px;border-radius:50%;flex-shrink:0;font-size:12px;">
+          <div class="task-check ${t.completed ? 'checked' : ''}" style="${checkStyle}">
             ${t.completed ? '✓' : ''}
           </div>
           <span class="minimal-task-title">${escHtml(t.title)}</span>
         </div>
-      </div>`).join('');
+      </div>`;
+    }).join('');
   }
 
   async function clearCompletedTasksNow() {
@@ -6005,10 +6057,34 @@
     );
   }
 
+  function renderTaskModalColorPicker() {
+    const row = document.getElementById('tmColorPickerRow');
+    const lbl = document.getElementById('tmColorLabel');
+    if (!row) return;
+    const slots = getTodoColorSlots();
+    row.innerHTML = slots.map(s => {
+      const sel = s.index === tmColorIndex;
+      const tick = colorContrastText(s.color);
+      return `<button type="button" class="todo-color-btn ${sel ? 'selected' : ''}" onclick="selectTaskModalColor(${s.index})" aria-label="${escHtml(s.label)}">
+        <span class="todo-color-dot" style="background:${s.color};color:${tick};">${sel ? '✓' : ''}</span>
+      </button>`;
+    }).join('');
+    if (lbl) {
+      const act = slots[tmColorIndex] || slots[0];
+      lbl.innerText = act.label;
+      lbl.style.color = act.color;
+    }
+  }
+  function selectTaskModalColor(idx) {
+    tmColorIndex = Math.max(0, Math.min(4, parseInt(idx, 10) || 0));
+    renderTaskModalColorPicker();
+  }
+
   function openTaskEditorModal(taskId) {
     editingTaskId = taskId;
     const t = taskId ? allTasks.find(x => x.id === taskId) : null;
     tmRepeatDays = t && Array.isArray(t.repeatDays) ? t.repeatDays.slice() : [];
+    tmColorIndex = t ? Math.max(0, Math.min(4, parseInt(t.colorIndex, 10) || 0)) : 0;
     document.getElementById('taskModalHeader').innerText = t ? "Modifica Attività" : "Nuova Attività";
     document.getElementById('tmTitle').value = t ? t.title : "";
     document.getElementById('tmStation').value = t ? (t.stationKey || "PRIMI") : "PRIMI";
@@ -6019,6 +6095,7 @@
     document.getElementById('tmMinutes').value = t ? (t.minutes || 25) : 25;
     document.getElementById('tmPriority').value = t ? (t.priorityKey || "MEDIA") : "MEDIA";
     document.getElementById('tmNotes').value = t ? (t.notes || "") : "";
+    renderTaskModalColorPicker();
     renderRepeatDaysRow('tmRepeatDaysRow', tmRepeatDays, 'tmRepeatHint', 'tm');
     document.getElementById('taskEditorModal').classList.add('open');
   }
@@ -6032,6 +6109,7 @@
       type: editingTaskId ? 'edit_task' : 'add_task',
       id: editingTaskId || '',
       title,
+      colorIndex: String(Math.max(0, Math.min(4, tmColorIndex || 0))),
       station: document.getElementById('tmStation').value,
       day: tmRepeatDays[0] || document.getElementById('tmDay').value,
       dateIso: tmRepeatDays.length > 0 ? '' : selectedPlannerDateIso,
@@ -6605,6 +6683,74 @@
     });
     const pctEl = document.getElementById('lblFontSizePct');
     if (pctEl) pctEl.innerText = fs === 'SMALL' ? '90%' : (fs === 'LARGE' ? '115%' : '100%');
+    renderTodoColorsEditor();
+  }
+
+  function renderTodoColorsEditor() {
+    const cont = document.getElementById('todoColorsSettingsContainer');
+    if (!cont) return;
+    const slots = getTodoColorSlots();
+    const changed = slots.some((s, i) => s.label !== DEFAULT_TODO_COLORS[i].label || s.color !== DEFAULT_TODO_COLORS[i].color);
+    cont.innerHTML = slots.map(s => {
+      const exp = activeTodoColorSlotIdx === s.index;
+      const palRows = [0, 6].map(start => `
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          ${TODO_QUICK_PALETTE.slice(start, start + 6).map(hex => {
+            const isSel = s.color.toUpperCase() === hex.toUpperCase();
+            const tick = colorContrastText(hex);
+            return `<button type="button" class="todo-color-btn" onclick="updateTodoColorHex(${s.index}, '${hex}')" aria-label="${hex}">
+              <span class="todo-color-dot" style="width:${isSel ? '32px' : '26px'};height:${isSel ? '32px' : '26px'};background:${hex};border:${isSel ? '2.5px solid #FFFFFF' : '1px solid rgba(255,255,255,0.22)'};color:${tick};">${isSel ? '✓' : ''}</span>
+            </button>`;
+          }).join('')}
+        </div>`).join('');
+      return `
+        <div style="border-radius:14px;background:var(--surface);border:${exp ? '1.5px solid ' + s.color : '1px solid var(--border)'};overflow:hidden;">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:12px;cursor:pointer;min-height:48px;" onclick="toggleTodoColorSlot(${s.index})">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="width:22px;height:22px;border-radius:50%;background:${s.color};border:1.5px solid rgba(255,255,255,0.6);flex-shrink:0;"></span>
+              <span style="font-size:13.5px;font-weight:700;color:var(--text);">${escHtml(s.label)}</span>
+            </div>
+            <span style="font-size:11px;color:var(--text-sec);font-weight:800;">${exp ? '▲' : '▼'}</span>
+          </div>
+          ${exp ? `
+            <div style="padding:0 12px 12px;display:flex;flex-direction:column;gap:8px;">
+              <input type="text" maxlength="16" class="text-input" value="${escHtml(s.label)}" placeholder="Etichetta" oninput="updateTodoColorLabel(${s.index}, this.value)" style="border-color:${s.color};">
+              ${palRows}
+            </div>` : ''}
+        </div>`;
+    }).join('');
+    const resetBtn = document.getElementById('btnResetTodoColors');
+    if (resetBtn) resetBtn.style.display = changed ? 'inline-flex' : 'none';
+  }
+  function toggleTodoColorSlot(idx) {
+    activeTodoColorSlotIdx = (activeTodoColorSlotIdx === idx) ? null : idx;
+    renderTodoColorsEditor();
+  }
+  async function updateTodoColorLabel(idx, val) {
+    const slots = getTodoColorSlots();
+    const clean = (val || '').trim().slice(0, 16) || DEFAULT_TODO_COLORS[idx].label;
+    slots[idx].label = clean;
+    appSettings.todoColors = slots;
+    saveCachedState();
+    renderPlanner();
+    await syncSettingsWithServer();
+  }
+  async function updateTodoColorHex(idx, hex) {
+    const slots = getTodoColorSlots();
+    slots[idx].color = hex.toUpperCase();
+    appSettings.todoColors = slots;
+    saveCachedState();
+    renderTodoColorsEditor();
+    renderPlanner();
+    await syncSettingsWithServer();
+  }
+  async function resetTodoColors() {
+    appSettings.todoColors = DEFAULT_TODO_COLORS.map(x => Object.assign({}, x));
+    activeTodoColorSlotIdx = null;
+    saveCachedState();
+    renderTodoColorsEditor();
+    renderPlanner();
+    await syncSettingsWithServer();
   }
 
   function toggleWebColorParam(paramKey) {
@@ -6662,7 +6808,8 @@
       customPrimaryColor: getEffectiveParamHex('customPrimaryColor'),
       customTextPrimaryColor: getEffectiveParamHex('customTextPrimaryColor'),
       customTextSecColor: getEffectiveParamHex('customTextSecColor'),
-      showEsp32Option: String(appSettings.showEsp32Option)
+      showEsp32Option: String(appSettings.showEsp32Option),
+      todoColors: JSON.stringify(getTodoColorSlots().map(s => ({ index: s.index, label: s.label, colorHex: s.color })))
     });
   }
 
@@ -7232,6 +7379,7 @@
         priorityKey: paramsObj.priority || 'MEDIA',
         portions: parseInt(paramsObj.portions, 10) || 0,
         notes: paramsObj.notes || '',
+        colorIndex: Math.max(0, Math.min(4, parseInt(paramsObj.colorIndex, 10) || 0)),
         completed: false
       };
       const idx = paramsObj.id ? allTasks.findIndex(x => x.id === paramsObj.id) : -1;
@@ -7295,6 +7443,12 @@
     } else if (t === 'update_settings') {
       if (paramsObj.categoryOrder) {
         appSettings.categoryOrder = paramsObj.categoryOrder.split(',').map(normalizeCategoryKey);
+      }
+      if (paramsObj.todoColors) {
+        try {
+          const parsedCols = JSON.parse(paramsObj.todoColors);
+          if (Array.isArray(parsedCols)) appSettings.todoColors = normalizeTodoColors(parsedCols);
+        } catch (_) {}
       }
     }
     saveCachedState();

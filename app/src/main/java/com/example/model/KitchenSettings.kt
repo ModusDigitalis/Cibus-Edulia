@@ -10,6 +10,53 @@ object DefaultKitchenPalette {
     const val TEXT_SECONDARY_HEX: Long = 0xFF94A89EL
 }
 
+data class ToDoColorSlot(
+    val index: Int,
+    val label: String,
+    val colorHex: Long
+)
+
+object DefaultToDoColors {
+    val DEFAULT_SLOTS: List<ToDoColorSlot> = listOf(
+        ToDoColorSlot(0, "Generale", 0xFF10B981L),
+        ToDoColorSlot(1, "Spesa", 0xFF38BDF8L),
+        ToDoColorSlot(2, "Priorità", 0xFFF59E0BL),
+        ToDoColorSlot(3, "Urgente", 0xFFEF4444L),
+        ToDoColorSlot(4, "Personale", 0xFFA855F7L)
+    )
+
+    val QUICK_PALETTE: List<Long> = listOf(
+        0xFF10B981L, // Smeraldo
+        0xFF14B8A6L, // Ottanio
+        0xFF06B6D4L, // Ciano
+        0xFF38BDF8L, // Azzurro
+        0xFF3B82F6L, // Blu
+        0xFF6366F1L, // Indaco
+        0xFFA855F7L, // Viola
+        0xFFEC4899L, // Rosa/Fucsia
+        0xFFEF4444L, // Rosso
+        0xFFF97316L, // Arancione
+        0xFFF59E0BL, // Ambra
+        0xFF84CC16L  // Lime
+    )
+
+    fun normalized(list: List<ToDoColorSlot>): List<ToDoColorSlot> {
+        return (0 until 5).map { idx ->
+            val found = list.getOrNull(idx)
+            val fallback = DEFAULT_SLOTS[idx]
+            if (found != null) {
+                ToDoColorSlot(
+                    index = idx,
+                    label = found.label.trim().take(16).ifBlank { fallback.label },
+                    colorHex = found.colorHex
+                )
+            } else {
+                fallback
+            }
+        }
+    }
+}
+
 enum class KitchenFontSize(val displayName: String, val scaleFactor: Float) {
     SMALL("Compatto", 0.90f),
     MEDIUM("Standard", 1.0f),
@@ -38,7 +85,8 @@ data class KitchenSettings(
     val autoSyncOnConnect: Boolean = true,
     val lastSyncTimestamp: Long = 0L,
     val lastSyncedRecipeCount: Int = 0,
-    val showEsp32Option: Boolean = false
+    val showEsp32Option: Boolean = false,
+    val todoColors: List<ToDoColorSlot> = DefaultToDoColors.DEFAULT_SLOTS
 ) {
     val hasCustomColors: Boolean
         get() = customBgHex != DefaultKitchenPalette.BG_HEX ||

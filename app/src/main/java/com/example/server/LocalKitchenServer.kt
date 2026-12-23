@@ -459,6 +459,7 @@ class LocalKitchenServer(
                                 assignedTo = assignedTo.trim(),
                                 priority = priority,
                                 portions = portions,
+                                colorIndex = (params["colorIndex"]?.toIntOrNull() ?: 0).coerceIn(0, 4),
                                 notes = notes.trim()
                             )
                         )
@@ -507,6 +508,7 @@ class LocalKitchenServer(
                                 assignedTo = assignedTo.trim(),
                                 estimatedMinutes = minutes,
                                 portions = portions,
+                                colorIndex = params["colorIndex"]?.toIntOrNull()?.coerceIn(0, 4) ?: existing.colorIndex,
                                 notes = notes.trim()
                             )
                         )
@@ -796,6 +798,26 @@ class LocalKitchenServer(
                         parseCssHexToLong(params["customTextSecColor"]) ?: DefaultKitchenPalette.TEXT_SECONDARY_HEX
                     } else cur.customTextSecondaryHex
 
+                    val newTodoColors = params["todoColors"]?.takeIf { it.isNotBlank() }?.let { raw ->
+                        try {
+                            val arr = org.json.JSONArray(raw)
+                            val parsed = (0 until arr.length()).map { i ->
+                                val o = arr.getJSONObject(i)
+                                val hexLong = parseCssHexToLong(o.optString("color"))
+                                    ?: com.example.model.DefaultToDoColors.DEFAULT_SLOTS.getOrNull(i)?.colorHex
+                                    ?: 0xFF10B981L
+                                com.example.model.ToDoColorSlot(
+                                    index = i,
+                                    label = o.optString("label", "").trim(),
+                                    colorHex = hexLong
+                                )
+                            }
+                            com.example.model.DefaultToDoColors.normalized(parsed)
+                        } catch (_: Exception) {
+                            cur.todoColors
+                        }
+                    } ?: cur.todoColors
+
                     onUpdateSettings(
                         cur.copy(
                             restaurantName = restName.trim(),
@@ -809,7 +831,8 @@ class LocalKitchenServer(
                             customTextPrimaryHex = customTextPrimary,
                             customTextSecondaryHex = customTextSec,
                             showEsp32Option = showEsp32,
-                            categoryOrder = newCatOrder
+                            categoryOrder = newCatOrder,
+                            todoColors = newTodoColors
                         )
                     )
                 }
@@ -1048,7 +1071,9 @@ class LocalKitchenServer(
             append("\"customTextPrimaryColor\":${quote(longToCssHex(s.customTextPrimaryHex))},")
             append("\"customTextSecColor\":${quote(longToCssHex(s.customTextSecondaryHex))},")
             append("\"showEsp32Option\":${s.showEsp32Option},")
-            append("\"categoryOrder\":[${effectiveCatOrder.joinToString(",") { quote(it) }}]")
+            append("\"categoryOrder\":[${effectiveCatOrder.joinToString(",") { quote(it) }}],")
+            val normColors = com.example.model.DefaultToDoColors.normalized(s.todoColors)
+            append("\"todoColors\":[${normColors.joinToString(",") { "{\"index\":${it.index},\"label\":${quote(it.label)},\"color\":${quote(longToCssHex(it.colorHex))}}" }}]")
             append("},")
             append("\"recipes\":[")
             append(recipes.joinToString(",") { r ->
@@ -1107,7 +1132,8 @@ class LocalKitchenServer(
                     append("\"portions\":${t.portions},")
                     append("\"notes\":${quote(t.notes)},")
                     append("\"completed\":${t.isCompleted},")
-                    append("\"completedAt\":${t.completedAt ?: "null"}")
+                    append("\"completedAt\":${t.completedAt ?: "null"},")
+                    append("\"colorIndex\":${t.colorIndex.coerceIn(0, 4)}")
                     append("}")
                 }
             })

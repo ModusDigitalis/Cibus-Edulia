@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -59,8 +60,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.model.CalendarDayEntry
+import com.example.model.DefaultToDoColors
 import com.example.model.KitchenDayOfWeek
 import com.example.model.KitchenTask
+import com.example.model.ToDoColorSlot
 import com.example.ui.components.ConfirmDeleteDialog
 import com.example.ui.components.DragPayload
 import com.example.ui.components.GmailSwipeContainer
@@ -85,6 +88,7 @@ import java.util.UUID
 fun WeeklyPlannerScreen(
     tasks: List<KitchenTask>,
     calendarDays: Map<String, CalendarDayEntry> = emptyMap(),
+    todoColors: List<ToDoColorSlot> = DefaultToDoColors.DEFAULT_SLOTS,
     onToggleTask: (String) -> Unit,
     onDeleteTask: (String) -> Unit,
     onAddTask: (KitchenTask) -> Unit,
@@ -97,6 +101,7 @@ fun WeeklyPlannerScreen(
     modifier: Modifier = Modifier
 ) {
     val dragController = LocalGlobalDragController.current
+    val resolvedColors = remember(todoColors) { DefaultToDoColors.normalized(todoColors) }
 
     var selectedDateIso by remember { mutableStateOf(calendarTodayIso()) }
     val selectedDay = remember(selectedDateIso) { isoToKitchenDay(selectedDateIso) }
@@ -179,6 +184,7 @@ fun WeeklyPlannerScreen(
                 selectedDateIso = selectedDateIso,
                 calendarDays = calendarDays,
                 tasks = tasks,
+                todoColors = resolvedColors,
                 hoveredDropDateIso = hoveredDropDateIso,
                 onDayBoundsChanged = { iso, rect -> dayBounds[iso] = rect },
                 onSelectDate = { selectedDateIso = it },
@@ -288,6 +294,8 @@ fun WeeklyPlannerScreen(
                                     .padding(horizontal = 4.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                val taskAccent = Color(resolvedColors[task.colorIndex.coerceIn(0, 4)].colorHex)
+                                val checkIconTint = if (taskAccent.luminance() > 0.52f) Color(0xFF0A0F14) else Color.White
                                 Box(
                                     modifier = Modifier
                                         .size(48.dp)
@@ -298,10 +306,10 @@ fun WeeklyPlannerScreen(
                                         modifier = Modifier
                                             .size(22.dp)
                                             .clip(CircleShape)
-                                            .background(if (task.isCompleted) RicetteGreenPrimary else Color.Transparent)
+                                            .background(if (task.isCompleted) taskAccent else Color.Transparent)
                                             .border(
                                                 width = 2.dp,
-                                                color = if (task.isCompleted) RicetteGreenPrimary else RicetteTextMuted,
+                                                color = taskAccent,
                                                 shape = CircleShape
                                             ),
                                         contentAlignment = Alignment.Center
@@ -310,7 +318,7 @@ fun WeeklyPlannerScreen(
                                             Icon(
                                                 imageVector = Icons.Default.Check,
                                                 contentDescription = "Completato",
-                                                tint = RicetteOnPrimary,
+                                                tint = checkIconTint,
                                                 modifier = Modifier.size(13.dp)
                                             )
                                         }
@@ -343,15 +351,18 @@ fun WeeklyPlannerScreen(
             titleHeader = "Nuova voce",
             initialTitle = "",
             initialRepeat = emptySet(),
+            initialColorIndex = 0,
+            todoColors = resolvedColors,
             onDismiss = { showAddDialog = false },
-            onSave = { title, repeatDays ->
+            onSave = { title, repeatDays, colorIndex ->
                 onAddTask(
                     KitchenTask(
                         id = UUID.randomUUID().toString(),
                         title = title,
                         dayOfWeek = repeatDays.firstOrNull() ?: selectedDay,
                         dateIso = if (repeatDays.isNotEmpty()) null else selectedDateIso,
-                        repeatDays = repeatDays
+                        repeatDays = repeatDays,
+                        colorIndex = colorIndex.coerceIn(0, 4)
                     )
                 )
                 showAddDialog = false
@@ -364,14 +375,17 @@ fun WeeklyPlannerScreen(
             titleHeader = "Modifica",
             initialTitle = task.title,
             initialRepeat = task.repeatDays,
+            initialColorIndex = task.colorIndex.coerceIn(0, 4),
+            todoColors = resolvedColors,
             onDismiss = { editingTask = null },
-            onSave = { title, repeatDays ->
+            onSave = { title, repeatDays, colorIndex ->
                 onUpdateTask(
                     task.copy(
                         title = title,
                         dayOfWeek = repeatDays.firstOrNull() ?: task.dayOfWeek,
                         dateIso = if (repeatDays.isNotEmpty()) null else (task.dateIso ?: selectedDateIso),
-                        repeatDays = repeatDays
+                        repeatDays = repeatDays,
+                        colorIndex = colorIndex.coerceIn(0, 4)
                     )
                 )
                 editingTask = null
@@ -397,11 +411,15 @@ private fun MinimalTaskDialog(
     titleHeader: String,
     initialTitle: String,
     initialRepeat: Set<KitchenDayOfWeek>,
+    initialColorIndex: Int,
+    todoColors: List<ToDoColorSlot>,
     onDismiss: () -> Unit,
-    onSave: (String, Set<KitchenDayOfWeek>) -> Unit
+    onSave: (String, Set<KitchenDayOfWeek>, Int) -> Unit
 ) {
     var title by remember { mutableStateOf(initialTitle) }
     var repeatDays by remember { mutableStateOf(initialRepeat) }
+    var selectedColorIndex by remember { mutableStateOf(initialColorIndex.coerceIn(0, 4)) }
+    val activeSlot = todoColors.getOrNull(selectedColorIndex) ?: DefaultToDoColors.DEFAULT_SLOTS.first()
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
@@ -440,6 +458,58 @@ private fun MinimalTaskDialog(
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    todoColors.forEach { slot ->
+                        val isSel = slot.index == selectedColorIndex
+                        val swatchColor = Color(slot.colorHex)
+                        val iconTint = if (swatchColor.luminance() > 0.52f) Color(0xFF0A0F14) else Color.White
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .clickable { selectedColorIndex = slot.index }
+                                .testTag("todo_color_pick_${slot.index}"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(if (isSel) 34.dp else 28.dp)
+                                    .clip(CircleShape)
+                                    .background(swatchColor)
+                                    .border(
+                                        width = if (isSel) 2.5.dp else 1.dp,
+                                        color = if (isSel) Color.White else Color.White.copy(alpha = 0.28f),
+                                        shape = CircleShape
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (isSel) {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = slot.label,
+                                        tint = iconTint,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                Text(
+                    text = activeSlot.label,
+                    color = Color(activeSlot.colorHex),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .padding(top = 2.dp, bottom = 10.dp)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     KitchenDayOfWeek.values().forEach { day ->
@@ -447,7 +517,7 @@ private fun MinimalTaskDialog(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 42.dp)
+                                .heightIn(min = 48.dp)
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(if (isSel) RicetteGreenPrimary else RicetteSurfaceHighlight)
                                 .border(1.dp, if (isSel) RicetteGreenPrimary else RicetteCardBorder, RoundedCornerShape(10.dp))
@@ -478,7 +548,7 @@ private fun MinimalTaskDialog(
                     Button(
                         onClick = {
                             val clean = title.trim()
-                            if (clean.isNotEmpty()) onSave(clean, repeatDays)
+                            if (clean.isNotEmpty()) onSave(clean, repeatDays, selectedColorIndex)
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = RicetteGreenPrimary),
                         shape = RoundedCornerShape(12.dp),

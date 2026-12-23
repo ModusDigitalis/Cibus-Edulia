@@ -118,6 +118,7 @@ class TaskRepository(
                                 estimatedMinutes = obj.optInt("estimatedMinutes", 20),
                                 isCompleted = obj.optBoolean("isCompleted", false),
                                 completedAt = obj.optLong("completedAt", 0L).takeIf { it > 0L },
+                                colorIndex = obj.optInt("colorIndex", 0).coerceIn(0, 4),
                                 notes = obj.optString("notes", "")
                             )
                         )
@@ -156,6 +157,7 @@ class TaskRepository(
                         put("estimatedMinutes", t.estimatedMinutes)
                         put("isCompleted", t.isCompleted)
                         put("completedAt", t.completedAt ?: 0L)
+                        put("colorIndex", t.colorIndex.coerceIn(0, 4))
                         put("notes", t.notes)
                     }
                     arr.put(obj)

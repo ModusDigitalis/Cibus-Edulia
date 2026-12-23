@@ -46,6 +46,7 @@ data class KitchenTask(
     val estimatedMinutes: Int = 30,
     val isCompleted: Boolean = false,
     val completedAt: Long? = null,
+    val colorIndex: Int = 0,
     val notes: String = "",
     val createdAt: Long = System.currentTimeMillis()
 ) {

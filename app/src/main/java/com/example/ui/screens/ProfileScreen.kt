@@ -77,9 +77,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.DefaultKitchenPalette
+import com.example.model.DefaultToDoColors
 import com.example.model.KitchenFontSize
 import com.example.model.KitchenSettings
 import com.example.model.Recipe
+import com.example.model.ToDoColorSlot
 import com.example.ui.theme.JetBrainsMono
 import com.example.ui.theme.PlusJakartaSans
 import com.example.ui.theme.RicetteAmbientHeaderBrush
@@ -152,6 +154,7 @@ fun ProfileScreen(
     var restaurantNameInput by remember { mutableStateOf(settings.restaurantName) }
     var chefNameInput by remember { mutableStateOf(settings.chefName) }
     var activeColorParam by remember { mutableStateOf<ColorParamKey?>(ColorParamKey.BG) }
+    var activeTodoColorIdx by remember { mutableStateOf<Int?>(null) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
 
@@ -392,6 +395,193 @@ fun ProfileScreen(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Ripristina Tutti i Colori Iniziali",
+                            fontFamily = PlusJakartaSans,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            // SEZIONE 1B: 5 COLORI BASE TO-DO
+            val normalizedTodoColors = remember(settings.todoColors) {
+                DefaultToDoColors.normalized(settings.todoColors)
+            }
+            val todoColorsChanged = remember(normalizedTodoColors) {
+                normalizedTodoColors != DefaultToDoColors.DEFAULT_SLOTS
+            }
+            Text(
+                text = "COLORI TO-DO",
+                fontFamily = PlusJakartaSans,
+                color = RicetteTextMuted,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 0.8.sp,
+                modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(RicetteCardBg)
+                    .border(1.dp, RicetteCardBorder, RoundedCornerShape(18.dp))
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                normalizedTodoColors.forEach { slot ->
+                    val isExpanded = activeTodoColorIdx == slot.index
+                    val slotColor = Color(slot.colorHex)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(RicetteSurfaceHighlight)
+                            .border(
+                                width = if (isExpanded) 1.5.dp else 1.dp,
+                                color = if (isExpanded) slotColor else RicetteCardBorder,
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    activeTodoColorIdx = if (isExpanded) null else slot.index
+                                }
+                                .padding(horizontal = 12.dp, vertical = 12.dp)
+                                .testTag("todo_color_slot_${slot.index}"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(22.dp)
+                                        .clip(CircleShape)
+                                        .background(slotColor)
+                                        .border(1.5.dp, Color.White.copy(alpha = 0.6f), CircleShape)
+                                )
+                                Text(
+                                    text = slot.label,
+                                    fontFamily = PlusJakartaSans,
+                                    color = RicetteTextPrimary,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Icon(
+                                imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                contentDescription = null,
+                                tint = RicetteTextSecondary
+                            )
+                        }
+
+                        AnimatedVisibility(visible = isExpanded) {
+                            var labelDraft by remember(slot.index, slot.label) { mutableStateOf(slot.label) }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                OutlinedTextField(
+                                    value = labelDraft,
+                                    onValueChange = { raw ->
+                                        val clipped = raw.take(16)
+                                        labelDraft = clipped
+                                        val clean = clipped.trim().ifBlank { DefaultToDoColors.DEFAULT_SLOTS[slot.index].label }
+                                        val updatedList = normalizedTodoColors.map {
+                                            if (it.index == slot.index) it.copy(label = clean) else it
+                                        }
+                                        onUpdateSettings(settings.copy(todoColors = updatedList))
+                                    },
+                                    placeholder = { Text("Etichetta", color = RicetteTextMuted) },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedBorderColor = slotColor,
+                                        unfocusedBorderColor = RicetteCardBorder,
+                                        focusedTextColor = RicetteTextPrimary,
+                                        unfocusedTextColor = RicetteTextPrimary
+                                    ),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                // 12-color quick palette (2 rows x 6)
+                                DefaultToDoColors.QUICK_PALETTE.chunked(6).forEach { paletteRow ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        paletteRow.forEach { palHex ->
+                                            val isSelectedHex = (slot.colorHex and 0xFFFFFFL) == (palHex and 0xFFFFFFL)
+                                            val pColor = Color(palHex)
+                                            val checkColor = if (pColor.luminance() > 0.52f) Color(0xFF0A0F14) else Color.White
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(48.dp)
+                                                    .clip(CircleShape)
+                                                    .clickable {
+                                                        val updatedList = normalizedTodoColors.map {
+                                                            if (it.index == slot.index) it.copy(colorHex = palHex) else it
+                                                        }
+                                                        onUpdateSettings(settings.copy(todoColors = updatedList))
+                                                    },
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(if (isSelectedHex) 32.dp else 26.dp)
+                                                        .clip(CircleShape)
+                                                        .background(pColor)
+                                                        .border(
+                                                            width = if (isSelectedHex) 2.5.dp else 1.dp,
+                                                            color = if (isSelectedHex) Color.White else Color.White.copy(alpha = 0.2f),
+                                                            shape = CircleShape
+                                                        ),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    if (isSelectedHex) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.Check,
+                                                            contentDescription = null,
+                                                            tint = checkColor,
+                                                            modifier = Modifier.size(15.dp)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (todoColorsChanged) {
+                    Button(
+                        onClick = {
+                            onUpdateSettings(settings.copy(todoColors = DefaultToDoColors.DEFAULT_SLOTS))
+                            activeTodoColorIdx = null
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = RicetteSurfaceHighlight,
+                            contentColor = RicetteTextPrimary
+                        ),
+                        shape = RoundedCornerShape(11.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("reset_todo_colors_button")
+                    ) {
+                        Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Ripristina",
                             fontFamily = PlusJakartaSans,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold

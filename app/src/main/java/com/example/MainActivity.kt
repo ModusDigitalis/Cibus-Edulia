@@ -449,6 +449,7 @@ fun RicetteApp(
                                 WeeklyPlannerScreen(
                                     tasks = tasks,
                                     calendarDays = calendarDays,
+                                    todoColors = settings.todoColors,
                                     onToggleTask = { viewModel.toggleTask(it) },
                                     onDeleteTask = { viewModel.deleteTask(it) },
                                     onAddTask = { viewModel.addKitchenTask(it) },

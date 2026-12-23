@@ -95,6 +95,25 @@ class RecipeViewModel(
         val lastSyncTs = prefs.getLong("last_sync_ts", 0L)
         val lastSyncCount = prefs.getInt("last_sync_count", 0)
         val showEsp32 = prefs.getBoolean("show_esp32_option", false)
+        val rawTodoColors = prefs.getString("todo_colors_json", null)
+        val todoColors = if (!rawTodoColors.isNullOrBlank()) {
+            try {
+                val arr = org.json.JSONArray(rawTodoColors)
+                val parsed = (0 until arr.length()).map { i ->
+                    val o = arr.getJSONObject(i)
+                    com.example.model.ToDoColorSlot(
+                        index = i,
+                        label = o.optString("label", com.example.model.DefaultToDoColors.DEFAULT_SLOTS.getOrNull(i)?.label ?: "Colore ${i + 1}"),
+                        colorHex = o.optLong("colorHex", com.example.model.DefaultToDoColors.DEFAULT_SLOTS.getOrNull(i)?.colorHex ?: 0xFF10B981L)
+                    )
+                }
+                com.example.model.DefaultToDoColors.normalized(parsed)
+            } catch (_: Exception) {
+                com.example.model.DefaultToDoColors.DEFAULT_SLOTS
+            }
+        } else {
+            com.example.model.DefaultToDoColors.DEFAULT_SLOTS
+        }
 
         return KitchenSettings(
             restaurantName = restName,
@@ -112,11 +131,22 @@ class RecipeViewModel(
             autoSyncOnConnect = autoSync,
             lastSyncTimestamp = lastSyncTs,
             lastSyncedRecipeCount = lastSyncCount,
-            showEsp32Option = showEsp32
+            showEsp32Option = showEsp32,
+            todoColors = todoColors
         )
     }
 
     private fun saveSettings(s: KitchenSettings) {
+        val colorsArr = org.json.JSONArray()
+        com.example.model.DefaultToDoColors.normalized(s.todoColors).forEach { slot ->
+            colorsArr.put(
+                org.json.JSONObject().apply {
+                    put("index", slot.index)
+                    put("label", slot.label)
+                    put("colorHex", slot.colorHex)
+                }
+            )
+        }
         prefs.edit()
             .putString("font_size", s.fontSize.name)
             .putBoolean("keep_screen_on", s.keepScreenOn)
@@ -134,6 +164,7 @@ class RecipeViewModel(
             .putLong("last_sync_ts", s.lastSyncTimestamp)
             .putInt("last_sync_count", s.lastSyncedRecipeCount)
             .putBoolean("show_esp32_option", s.showEsp32Option)
+            .putString("todo_colors_json", colorsArr.toString())
             .apply()
     }
 
