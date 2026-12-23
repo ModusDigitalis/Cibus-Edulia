@@ -14,6 +14,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,15 +68,23 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -89,6 +98,9 @@ import com.example.model.KitchenSettings
 import com.example.model.Recipe
 import com.example.model.RecipeCategory
 import com.example.model.SortOption
+import com.example.ui.components.DragPayload
+import com.example.ui.components.GmailSwipeContainer
+import com.example.ui.components.LocalGlobalDragController
 import com.example.ui.components.PhotoCropOcrStudioDialog
 import com.example.ui.components.RecipeContextMenuSheet
 import com.example.ui.components.RecipeGridCard
@@ -133,6 +145,8 @@ fun HomeScreen(
     onEditRecipe: (Recipe) -> Unit = {},
     onDuplicateRecipe: (String) -> Unit = {},
     onDeleteRecipe: (String) -> Unit = {},
+    onReorderRecipes: (String, String) -> Unit = { _, _ -> },
+    onChangeRecipeCategory: (String, RecipeCategory) -> Unit = { _, _ -> },
     onPlanRecipeInLine: (Recipe) -> Unit = {},
     onMoveCategoryOrder: (Int, Int) -> Unit,
     onSyncRemoteServer: (String, (Int, () -> Unit) -> Unit, (String) -> Unit) -> Unit,
@@ -140,10 +154,18 @@ fun HomeScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val dragController = LocalGlobalDragController.current
+    val activeRecipeDrag = dragController.activePayload as? DragPayload.RecipeDrag
+    val catDropBounds = remember { mutableStateMapOf<RecipeCategory, Rect>() }
+    val recipeDropBounds = remember { mutableStateMapOf<String, Rect>() }
+    var hoveredCatDrop by remember { mutableStateOf<RecipeCategory?>(null) }
+    var hoveredRecipeDropId by remember { mutableStateOf<String?>(null) }
+
     var showSortMenu by remember { mutableStateOf(false) }
     var showCategoryReorderDialog by remember { mutableStateOf(false) }
     var showSyncDialog by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
+    var showFilterSheet by remember { mutableStateOf(false) }
     var onlyFavoritesFilter by remember { mutableStateOf(false) }
     var onlyQuickPrepFilter by remember { mutableStateOf(false) }
     var contextMenuRecipe by remember { mutableStateOf<Recipe?>(null) }
@@ -176,8 +198,6 @@ fun HomeScreen(
         if (onlyQuickPrepFilter) baseList.filter { it.prepTimeMinutes in 1..20 } else baseList
     }
     val favoriteCount = remember(allRecipes) { allRecipes.count { it.isFavorite } }
-    val quickPrepCount = remember(allRecipes) { allRecipes.count { it.prepTimeMinutes in 1..20 } }
-    val activeStationsCount = remember(allRecipes) { allRecipes.map { it.station }.distinct().size }
 
     Box(
         modifier = modifier
@@ -193,164 +213,122 @@ fun HomeScreen(
         )
 
         Column(modifier = Modifier.fillMaxSize()) {
-            // Top Bar Header (1:1 with ios_webapp.html screenRecipes)
+            // Minimal Top Header: ONLY "Ricettario" + Search + ONE unified menu button
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                    .padding(start = 20.dp, end = 10.dp, top = 8.dp, bottom = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f, fill = false)) {
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(RicetteGreenTint)
-                            .border(1.dp, RicetteGreenPrimary.copy(alpha = 0.3f), RoundedCornerShape(999.dp))
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(RicetteGreenPrimary)
-                        )
-                        Text(
-                            text = "Sincronizzato Live",
-                            fontFamily = PlusJakartaSans,
-                            color = RicetteGreenPrimary,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = settings.restaurantName.ifBlank { "Cibus Edulia" },
-                        fontFamily = PlusJakartaSans,
-                        color = RicetteTextPrimary,
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-0.8).sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "Archivio Gastronomico • ${settings.chefName}",
-                        color = RicetteTextSecondary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                Text(
+                    text = "Ricettario",
+                    fontFamily = PlusJakartaSans,
+                    color = RicetteTextPrimary,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-0.5).sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
 
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    modifier = Modifier.padding(top = 2.dp)
-                ) {
-                    // Search Squircle Button
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (isSearchOpen) RicetteGreenTint else RicetteCardBg)
-                            .border(
-                                1.dp,
-                                if (isSearchOpen) RicetteGreenPrimary else RicetteCardBorder,
-                                RoundedCornerShape(10.dp)
-                            )
-                            .clickable(onClick = onToggleSearch)
-                            .testTag("search_toggle_button"),
-                        contentAlignment = Alignment.Center
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onToggleSearch,
+                        modifier = Modifier.testTag("search_toggle_button")
                     ) {
                         Icon(
                             imageVector = if (isSearchOpen) Icons.Default.Clear else Icons.Default.Search,
-                            contentDescription = "Cerca ricette",
-                            tint = if (isSearchOpen) RicetteGreenPrimary else RicetteTextPrimary,
-                            modifier = Modifier.size(16.dp)
+                            contentDescription = "Cerca",
+                            tint = if (isSearchOpen) RicetteGreenPrimary else RicetteTextSecondary,
+                            modifier = Modifier.size(21.dp)
                         )
                     }
 
-                    // Social / Web Link Import Squircle Button
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(RicetteGreenTint)
-                            .border(1.dp, RicetteGreenPrimary.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
-                            .clickable(onClick = onOpenSocialWebImport)
-                            .testTag("social_web_import_button"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CloudDownload,
-                            contentDescription = "Importa da Link o Web",
-                            tint = RicetteGreenPrimary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
+                    Box {
+                        IconButton(
+                            onClick = { showMoreMenu = true },
+                            modifier = Modifier.testTag("add_recipe_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = "Menu",
+                                tint = RicetteTextPrimary,
+                                modifier = Modifier.size(23.dp)
+                            )
+                        }
 
-                    // OCR Camera Scanner Squircle Button
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(RicetteCardBg)
-                            .border(1.dp, RicetteCardBorder, RoundedCornerShape(10.dp))
-                            .clickable(onClick = onOpenScanner)
-                            .testTag("home_scanner_button"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.QrCodeScanner,
-                            contentDescription = "Scanner OCR",
-                            tint = RicetteTextPrimary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
+                        DropdownMenu(
+                            expanded = showMoreMenu,
+                            onDismissRequest = { showMoreMenu = false },
+                            modifier = Modifier
+                                .background(RicetteSurfaceHighlight)
+                                .border(1.dp, RicetteCardBorder, RoundedCornerShape(14.dp))
+                        ) {
+                            DropdownMenuItem(
+                                leadingIcon = { Icon(Icons.Default.Add, contentDescription = null, tint = RicetteGreenPrimary) },
+                                text = { Text("Nuova ricetta", color = RicetteTextPrimary, fontWeight = FontWeight.Bold) },
+                                onClick = { showMoreMenu = false; onAddRecipeClick() }
+                            )
+                            DropdownMenuItem(
+                                leadingIcon = { Icon(Icons.Default.QrCodeScanner, contentDescription = null, tint = RicetteGreenPrimary) },
+                                text = { Text("Foto / OCR", color = RicetteTextPrimary) },
+                                onClick = { showMoreMenu = false; onOpenScanner() }
+                            )
+                            DropdownMenuItem(
+                                leadingIcon = { Icon(Icons.Default.CloudDownload, contentDescription = null, tint = RicetteGreenPrimary) },
+                                text = { Text("Link / Web", color = RicetteTextPrimary) },
+                                onClick = { showMoreMenu = false; onOpenSocialWebImport() }
+                            )
+                            DropdownMenuItem(
+                                leadingIcon = { Icon(Icons.Default.Description, contentDescription = null, tint = RicetteTextSecondary) },
+                                text = { Text("Importa / Esporta .TXT", color = RicetteTextPrimary) },
+                                onClick = { showMoreMenu = false; onOpenTxtDialog() }
+                            )
+                            DropdownMenuItem(
+                                leadingIcon = { Icon(Icons.Default.Tune, contentDescription = null, tint = RicetteGreenPrimary) },
+                                text = { Text("Filtri & Categorie", color = RicetteTextPrimary) },
+                                onClick = { showMoreMenu = false; showFilterSheet = true }
+                            )
+                            DropdownMenuItem(
+                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = null, tint = RicetteTextSecondary) },
+                                text = { Text("Ordina: ${sortOption.displayName}", color = RicetteTextPrimary) },
+                                onClick = { showMoreMenu = false; showSortMenu = true }
+                            )
+                            DropdownMenuItem(
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = if (isGridView) Icons.Default.ViewList else Icons.Default.GridView,
+                                        contentDescription = null,
+                                        tint = RicetteTextSecondary
+                                    )
+                                },
+                                text = { Text(if (isGridView) "Vista lista" else "Vista griglia", color = RicetteTextPrimary) },
+                                onClick = { showMoreMenu = false; onToggleGridView() }
+                            )
+                        }
 
-                    // .TXT Import/Export Squircle Button
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(RicetteCardBg)
-                            .border(1.dp, RicetteCardBorder, RoundedCornerShape(10.dp))
-                            .clickable(onClick = onOpenTxtDialog)
-                            .testTag("remote_sync_button"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Description,
-                            contentDescription = "Importa o Esporta .TXT",
-                            tint = RicetteTextPrimary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-
-                    // Add Recipe Squircle Button (Primary Fill)
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .shadow(6.dp, RoundedCornerShape(10.dp))
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(RicettePrimaryButtonBrush)
-                            .clickable(onClick = onAddRecipeClick)
-                            .testTag("add_recipe_button"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "Nuova Ricetta",
-                            tint = Color.Black,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        DropdownMenu(
+                            expanded = showSortMenu,
+                            onDismissRequest = { showSortMenu = false },
+                            modifier = Modifier
+                                .background(RicetteSurfaceHighlight)
+                                .border(1.dp, RicetteCardBorder, RoundedCornerShape(12.dp))
+                        ) {
+                            SortOption.values().forEach { option ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = option.displayName,
+                                            color = if (option == sortOption) RicetteGreenPrimary else RicetteTextPrimary,
+                                            fontWeight = if (option == sortOption) FontWeight.Bold else FontWeight.Normal
+                                        )
+                                    },
+                                    onClick = { onSortSelected(option); showSortMenu = false }
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -358,13 +336,13 @@ fun HomeScreen(
             // Expandable Search Field
             AnimatedVisibility(
                 visible = isSearchOpen,
-                enter = fadeIn(tween(200)) + expandVertically(tween(220)),
-                exit = fadeOut(tween(160)) + shrinkVertically(tween(200))
+                enter = fadeIn(tween(180)) + expandVertically(tween(200)),
+                exit = fadeOut(tween(140)) + shrinkVertically(tween(180))
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 6.dp)
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
                 ) {
                     OutlinedTextField(
                         value = searchQuery,
@@ -413,345 +391,128 @@ fun HomeScreen(
                 }
             }
 
-            // Compact Inline 4-Column Quick Executive Summary Strip
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                // 1. Ricette Totali
+            // Show compact dismissible pill ONLY when a filter is active
+            if (onlyFavoritesFilter || selectedCategory != RecipeCategory.TUTTE) {
                 Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(11.dp))
-                        .background(RicetteCardBg)
-                        .border(
-                            1.dp,
-                            if (!onlyFavoritesFilter && !onlyQuickPrepFilter && selectedCategory == RecipeCategory.TUTTE) RicetteGreenPrimary else RicetteCardBorder,
-                            RoundedCornerShape(11.dp)
-                        )
-                        .clickable {
-                            onlyFavoritesFilter = false
-                            onlyQuickPrepFilter = false
-                            onCategorySelected(RecipeCategory.TUTTE)
-                        }
-                        .padding(horizontal = 6.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "${allRecipes.size}",
-                        fontFamily = PlusJakartaSans,
-                        color = RicetteGreenPrimary,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "SCHEDE",
-                        fontFamily = PlusJakartaSans,
-                        color = RicetteTextSecondary,
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                // 2. Preferite ★
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(11.dp))
-                        .background(if (onlyFavoritesFilter) RicetteGoldAccent.copy(alpha = 0.14f) else RicetteCardBg)
-                        .border(
-                            1.dp,
-                            if (onlyFavoritesFilter) RicetteGoldAccent else RicetteCardBorder,
-                            RoundedCornerShape(11.dp)
-                        )
-                        .clickable { onlyFavoritesFilter = !onlyFavoritesFilter }
-                        .padding(horizontal = 6.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = "$favoriteCount",
-                        fontFamily = PlusJakartaSans,
-                        color = RicetteGoldAccent,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "★ PREF.",
-                        fontFamily = PlusJakartaSans,
-                        color = RicetteTextSecondary,
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                // 3. Rapide ≤20m ⚡
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(11.dp))
-                        .background(if (onlyQuickPrepFilter) RicetteGreenTint else RicetteCardBg)
-                        .border(
-                            1.dp,
-                            if (onlyQuickPrepFilter) RicetteGreenPrimary else RicetteCardBorder,
-                            RoundedCornerShape(11.dp)
-                        )
-                        .clickable { onlyQuickPrepFilter = !onlyQuickPrepFilter }
-                        .padding(horizontal = 6.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = "$quickPrepCount",
-                        fontFamily = PlusJakartaSans,
-                        color = RicetteGreenPrimary,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "⚡ ≤20M",
-                        fontFamily = PlusJakartaSans,
-                        color = RicetteTextSecondary,
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                // 4. Partite Attive
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(11.dp))
-                        .background(RicetteCardBg)
-                        .border(1.dp, RicetteCardBorder, RoundedCornerShape(11.dp))
-                        .clickable { showCategoryReorderDialog = true }
-                        .padding(horizontal = 6.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = "$activeStationsCount",
-                        fontFamily = PlusJakartaSans,
-                        color = Color(0xFF38BDF8),
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "PARTITE",
-                        fontFamily = PlusJakartaSans,
-                        color = RicetteTextSecondary,
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    val label = if (onlyFavoritesFilter) "Preferite" else selectedCategory.displayName
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(RicetteGreenTint)
+                            .border(1.dp, RicetteGreenPrimary.copy(alpha = 0.5f), RoundedCornerShape(999.dp))
+                            .clickable {
+                                onlyFavoritesFilter = false
+                                onCategorySelected(RecipeCategory.TUTTE)
+                            }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Text(label, color = RicetteGreenPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Icon(Icons.Default.Clear, contentDescription = "Azzera filtro", tint = RicetteGreenPrimary, modifier = Modifier.size(14.dp))
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Horizontal Rounded-Full Category Chips Row (1:1 with .chip in ios_webapp.html)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 18.dp, end = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
+            // Category drop-zone strip shown ONLY while dragging a recipe
+            AnimatedVisibility(
+                visible = activeRecipeDrag != null,
+                enter = fadeIn(tween(140)) + expandVertically(tween(160)),
+                exit = fadeOut(tween(120)) + shrinkVertically(tween(140))
             ) {
                 LazyRow(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    val allCats = RecipeCategory.values().toList()
-                    val ordered = settings.categoryOrder.mapNotNull { name ->
-                        allCats.find { it.displayName.equals(name, ignoreCase = true) }
-                    } + allCats.filterNot { cat -> settings.categoryOrder.any { it.equals(cat.displayName, ignoreCase = true) } }
-
-                    items(ordered) { category ->
-                        val isSelected = !onlyFavoritesFilter && category == selectedCategory
-                        val catCount = remember(allRecipes, category) {
-                            if (category == RecipeCategory.TUTTE) allRecipes.size
-                            else allRecipes.count { it.category == category }
-                        }
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(
-                                    if (isSelected) RicettePrimaryButtonBrush
-                                    else Brush.horizontalGradient(listOf(RicetteCardBg, RicetteCardBg))
-                                )
-                                .border(
-                                    width = 1.dp,
-                                    color = if (isSelected) RicetteGreenPrimary else RicetteCardBorder,
-                                    shape = RoundedCornerShape(999.dp)
-                                )
-                                .clickable {
-                                    onlyFavoritesFilter = false
-                                    onCategorySelected(category)
-                                }
-                                .padding(horizontal = 14.dp, vertical = 9.dp)
-                                .testTag("category_chip_${category.name.lowercase()}"),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = category.displayName,
-                                fontFamily = PlusJakartaSans,
-                                color = if (isSelected) Color.Black else RicetteTextSecondary,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(
-                                        if (isSelected) Color.Black.copy(alpha = 0.2f)
-                                        else RicetteSurfaceHighlight
-                                    )
-                                    .padding(horizontal = 6.dp, vertical = 1.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "$catCount",
-                                    fontFamily = JetBrainsMono,
-                                    color = if (isSelected) Color.Black else RicetteTextMuted,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                            }
-                        }
-                    }
-                }
-
-                IconButton(
-                    onClick = { showCategoryReorderDialog = true },
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(Icons.Default.Tune, contentDescription = "Riorganizza Categorie", tint = RicetteTextMuted, modifier = Modifier.size(18.dp))
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Subheader: Category title + Grid toggle + Sort dropdown
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = when {
-                            onlyFavoritesFilter -> "Ricette Preferite (${displayedRecipes.size})"
-                            selectedCategory == RecipeCategory.TUTTE -> "Tutte le schede (${displayedRecipes.size})"
-                            else -> "${selectedCategory.displayName} (${displayedRecipes.size})"
-                        },
-                        fontFamily = PlusJakartaSans,
-                        color = RicetteTextPrimary,
-                        fontSize = 16.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "Tocca per aprire la scheda • Tieni premuto per azioni",
-                        color = RicetteTextMuted,
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    // Grid / List Toggle Button
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(RicetteCardBg)
-                            .border(1.dp, RicetteCardBorder, RoundedCornerShape(10.dp))
-                            .clickable(onClick = onToggleGridView)
-                            .testTag("view_mode_toggle"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (isGridView) Icons.Default.ViewList else Icons.Default.GridView,
-                            contentDescription = "Cambia vista",
-                            tint = RicetteTextSecondary,
-                            modifier = Modifier.size(17.dp)
-                        )
-                    }
-
-                    // Sort Dropdown Button
-                    Box {
-                        Row(
+                    items(RecipeCategory.values().filter { it != RecipeCategory.TUTTE }) { cat ->
+                        val isHover = hoveredCatDrop == cat
+                        Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(RicetteCardBg)
-                                .border(1.dp, RicetteCardBorder, RoundedCornerShape(10.dp))
-                                .clickable { showSortMenu = true }
-                                .padding(horizontal = 10.dp, vertical = 7.dp)
-                                .testTag("sort_menu_button"),
-                            verticalAlignment = Alignment.CenterVertically
+                                .onGloballyPositioned { coords ->
+                                    catDropBounds[cat] = coords.boundsInRoot()
+                                }
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(if (isHover) RicetteGreenPrimary else RicetteGreenTint)
+                                .border(
+                                    width = if (isHover) 2.dp else 1.dp,
+                                    color = RicetteGreenPrimary,
+                                    shape = RoundedCornerShape(999.dp)
+                                )
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
                         ) {
                             Text(
-                                text = sortOption.displayName,
-                                fontFamily = PlusJakartaSans,
-                                color = RicetteGreenPrimary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                softWrap = false
+                                text = cat.displayName,
+                                color = if (isHover) Color.Black else RicetteGreenPrimary,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.ExtraBold
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Sort,
-                                contentDescription = null,
-                                tint = RicetteGreenPrimary,
-                                modifier = Modifier.size(15.dp)
-                            )
-                        }
-
-                        DropdownMenu(
-                            expanded = showSortMenu,
-                            onDismissRequest = { showSortMenu = false },
-                            modifier = Modifier
-                                .background(RicetteSurfaceHighlight)
-                                .border(1.dp, RicetteCardBorder, RoundedCornerShape(12.dp))
-                        ) {
-                            SortOption.values().forEach { option ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = option.displayName,
-                                            color = if (option == sortOption) RicetteGreenPrimary else RicetteTextPrimary,
-                                            fontSize = 14.sp,
-                                            fontWeight = if (option == sortOption) FontWeight.Bold else FontWeight.Normal
-                                        )
-                                    },
-                                    onClick = {
-                                        onSortSelected(option)
-                                        showSortMenu = false
-                                    }
-                                )
-                            }
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            if (showFilterSheet) {
+                AlertDialog(
+                    onDismissRequest = { showFilterSheet = false },
+                    containerColor = RicetteCardBg,
+                    title = { Text("Filtri", color = RicetteTextPrimary, fontWeight = FontWeight.ExtraBold) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (onlyFavoritesFilter) RicetteGoldAccent.copy(alpha = 0.18f) else RicetteSurfaceHighlight)
+                                    .clickable {
+                                        onlyFavoritesFilter = !onlyFavoritesFilter
+                                        showFilterSheet = false
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Preferite", color = if (onlyFavoritesFilter) RicetteGoldAccent else RicetteTextPrimary, fontWeight = FontWeight.Bold)
+                                Text("$favoriteCount", color = RicetteTextMuted, fontFamily = JetBrainsMono, fontSize = 12.sp)
+                            }
+                            RecipeCategory.values().forEach { cat ->
+                                val isSel = !onlyFavoritesFilter && cat == selectedCategory
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (isSel) RicetteGreenTint else RicetteSurfaceHighlight)
+                                        .clickable {
+                                            onlyFavoritesFilter = false
+                                            onCategorySelected(cat)
+                                            showFilterSheet = false
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(cat.displayName, color = if (isSel) RicetteGreenPrimary else RicetteTextPrimary, fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium)
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { showFilterSheet = false; showCategoryReorderDialog = true }) {
+                            Text("Ordine", color = RicetteGreenPrimary)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showFilterSheet = false }) {
+                            Text("Chiudi", color = RicetteTextSecondary)
+                        }
+                    }
+                )
+            }
+
 
             // Recipe List / Grid
             if (displayedRecipes.isEmpty()) {
@@ -839,13 +600,83 @@ fun HomeScreen(
                             modifier = Modifier.fillMaxSize()
                         ) {
                             items(displayedRecipes, key = { it.id }) { recipe ->
-                                RecipeGridCard(
-                                    recipe = recipe,
-                                    onClick = { onRecipeClick(recipe.id) },
-                                    onLongClick = { contextMenuRecipe = recipe },
-                                    onToggleFavorite = { onToggleFavorite(recipe.id) },
-                                    modifier = Modifier.animateItem()
-                                )
+                                var origin by remember(recipe.id) { mutableStateOf(Offset.Zero) }
+                                var pt by remember(recipe.id) { mutableStateOf(Offset.Zero) }
+                                val isDragged = activeRecipeDrag?.recipe?.id == recipe.id
+                                val isDropTarget = hoveredRecipeDropId == recipe.id && activeRecipeDrag?.recipe?.id != recipe.id
+
+                                GmailSwipeContainer(
+                                    itemKey = recipe.id,
+                                    cornerRadius = 18.dp,
+                                    onSwipeEdit = { onEditRecipe(recipe) },
+                                    onSwipeDeleteRequest = { recipePendingDelete = recipe },
+                                    modifier = Modifier
+                                        .animateItem()
+                                        .onGloballyPositioned { coords ->
+                                            origin = coords.positionInRoot()
+                                            recipeDropBounds[recipe.id] = coords.boundsInRoot()
+                                        }
+                                ) { swipeMod ->
+                                    Box(
+                                        modifier = swipeMod
+                                            .alpha(if (isDragged) 0.32f else 1f)
+                                            .then(
+                                                if (isDropTarget) Modifier.border(2.dp, RicetteGreenPrimary, RoundedCornerShape(18.dp)) else Modifier
+                                            )
+                                            .pointerInput(recipe.id) {
+                                                detectDragGesturesAfterLongPress(
+                                                    onDragStart = { startOffset ->
+                                                        pt = startOffset
+                                                        dragController.start(DragPayload.RecipeDrag(recipe), origin + startOffset)
+                                                    },
+                                                    onDrag = { change, dragAmount ->
+                                                        change.consume()
+                                                        pt += dragAmount
+                                                        val rootPt = origin + pt
+                                                        dragController.move(rootPt)
+                                                        if (dragController.hoveredTab != null) {
+                                                            hoveredCatDrop = null
+                                                            hoveredRecipeDropId = null
+                                                        } else {
+                                                            val cHit = catDropBounds.entries.firstOrNull { (_, r) -> r.contains(rootPt) }?.key
+                                                            hoveredCatDrop = cHit
+                                                            hoveredRecipeDropId = if (cHit == null) {
+                                                                recipeDropBounds.entries.firstOrNull { (id, r) -> id != recipe.id && r.contains(rootPt) }?.key
+                                                            } else null
+                                                        }
+                                                    },
+                                                    onDragEnd = {
+                                                        val cTarget = hoveredCatDrop
+                                                        val rTarget = hoveredRecipeDropId
+                                                        val handled = dragController.end()
+                                                        if (!handled) {
+                                                            when {
+                                                                cTarget != null && cTarget != recipe.category -> {
+                                                                    onChangeRecipeCategory(recipe.id, cTarget)
+                                                                    Toast.makeText(context, "Spostata in ${cTarget.displayName}", Toast.LENGTH_SHORT).show()
+                                                                }
+                                                                rTarget != null -> onReorderRecipes(recipe.id, rTarget)
+                                                            }
+                                                        }
+                                                        hoveredCatDrop = null
+                                                        hoveredRecipeDropId = null
+                                                    },
+                                                    onDragCancel = {
+                                                        dragController.cancel()
+                                                        hoveredCatDrop = null
+                                                        hoveredRecipeDropId = null
+                                                    }
+                                                )
+                                            }
+                                    ) {
+                                        RecipeGridCard(
+                                            recipe = recipe,
+                                            onClick = { onRecipeClick(recipe.id) },
+                                            onLongClick = { contextMenuRecipe = recipe },
+                                            onToggleFavorite = { onToggleFavorite(recipe.id) }
+                                        )
+                                    }
+                                }
                             }
                         }
                     } else if (isWideScreen) {
@@ -857,13 +688,83 @@ fun HomeScreen(
                             modifier = Modifier.fillMaxSize()
                         ) {
                             items(displayedRecipes, key = { it.id }) { recipe ->
-                                RecipeListCard(
-                                    recipe = recipe,
-                                    onClick = { onRecipeClick(recipe.id) },
-                                    onLongClick = { contextMenuRecipe = recipe },
-                                    onToggleFavorite = { onToggleFavorite(recipe.id) },
-                                    modifier = Modifier.animateItem()
-                                )
+                                var origin by remember(recipe.id) { mutableStateOf(Offset.Zero) }
+                                var pt by remember(recipe.id) { mutableStateOf(Offset.Zero) }
+                                val isDragged = activeRecipeDrag?.recipe?.id == recipe.id
+                                val isDropTarget = hoveredRecipeDropId == recipe.id && activeRecipeDrag?.recipe?.id != recipe.id
+
+                                GmailSwipeContainer(
+                                    itemKey = recipe.id,
+                                    cornerRadius = 18.dp,
+                                    onSwipeEdit = { onEditRecipe(recipe) },
+                                    onSwipeDeleteRequest = { recipePendingDelete = recipe },
+                                    modifier = Modifier
+                                        .animateItem()
+                                        .onGloballyPositioned { coords ->
+                                            origin = coords.positionInRoot()
+                                            recipeDropBounds[recipe.id] = coords.boundsInRoot()
+                                        }
+                                ) { swipeMod ->
+                                    Box(
+                                        modifier = swipeMod
+                                            .alpha(if (isDragged) 0.32f else 1f)
+                                            .then(
+                                                if (isDropTarget) Modifier.border(2.dp, RicetteGreenPrimary, RoundedCornerShape(18.dp)) else Modifier
+                                            )
+                                            .pointerInput(recipe.id) {
+                                                detectDragGesturesAfterLongPress(
+                                                    onDragStart = { startOffset ->
+                                                        pt = startOffset
+                                                        dragController.start(DragPayload.RecipeDrag(recipe), origin + startOffset)
+                                                    },
+                                                    onDrag = { change, dragAmount ->
+                                                        change.consume()
+                                                        pt += dragAmount
+                                                        val rootPt = origin + pt
+                                                        dragController.move(rootPt)
+                                                        if (dragController.hoveredTab != null) {
+                                                            hoveredCatDrop = null
+                                                            hoveredRecipeDropId = null
+                                                        } else {
+                                                            val cHit = catDropBounds.entries.firstOrNull { (_, r) -> r.contains(rootPt) }?.key
+                                                            hoveredCatDrop = cHit
+                                                            hoveredRecipeDropId = if (cHit == null) {
+                                                                recipeDropBounds.entries.firstOrNull { (id, r) -> id != recipe.id && r.contains(rootPt) }?.key
+                                                            } else null
+                                                        }
+                                                    },
+                                                    onDragEnd = {
+                                                        val cTarget = hoveredCatDrop
+                                                        val rTarget = hoveredRecipeDropId
+                                                        val handled = dragController.end()
+                                                        if (!handled) {
+                                                            when {
+                                                                cTarget != null && cTarget != recipe.category -> {
+                                                                    onChangeRecipeCategory(recipe.id, cTarget)
+                                                                    Toast.makeText(context, "Spostata in ${cTarget.displayName}", Toast.LENGTH_SHORT).show()
+                                                                }
+                                                                rTarget != null -> onReorderRecipes(recipe.id, rTarget)
+                                                            }
+                                                        }
+                                                        hoveredCatDrop = null
+                                                        hoveredRecipeDropId = null
+                                                    },
+                                                    onDragCancel = {
+                                                        dragController.cancel()
+                                                        hoveredCatDrop = null
+                                                        hoveredRecipeDropId = null
+                                                    }
+                                                )
+                                            }
+                                    ) {
+                                        RecipeListCard(
+                                            recipe = recipe,
+                                            onClick = { onRecipeClick(recipe.id) },
+                                            onLongClick = { contextMenuRecipe = recipe },
+                                            onToggleFavorite = { onToggleFavorite(recipe.id) }
+                                        )
+                                    }
+                                }
                             }
                         }
                     } else {
@@ -873,13 +774,83 @@ fun HomeScreen(
                             modifier = Modifier.fillMaxSize()
                         ) {
                             items(displayedRecipes, key = { it.id }) { recipe ->
-                                RecipeListCard(
-                                    recipe = recipe,
-                                    onClick = { onRecipeClick(recipe.id) },
-                                    onLongClick = { contextMenuRecipe = recipe },
-                                    onToggleFavorite = { onToggleFavorite(recipe.id) },
-                                    modifier = Modifier.animateItem()
-                                )
+                                var origin by remember(recipe.id) { mutableStateOf(Offset.Zero) }
+                                var pt by remember(recipe.id) { mutableStateOf(Offset.Zero) }
+                                val isDragged = activeRecipeDrag?.recipe?.id == recipe.id
+                                val isDropTarget = hoveredRecipeDropId == recipe.id && activeRecipeDrag?.recipe?.id != recipe.id
+
+                                GmailSwipeContainer(
+                                    itemKey = recipe.id,
+                                    cornerRadius = 18.dp,
+                                    onSwipeEdit = { onEditRecipe(recipe) },
+                                    onSwipeDeleteRequest = { recipePendingDelete = recipe },
+                                    modifier = Modifier
+                                        .animateItem()
+                                        .onGloballyPositioned { coords ->
+                                            origin = coords.positionInRoot()
+                                            recipeDropBounds[recipe.id] = coords.boundsInRoot()
+                                        }
+                                ) { swipeMod ->
+                                    Box(
+                                        modifier = swipeMod
+                                            .alpha(if (isDragged) 0.32f else 1f)
+                                            .then(
+                                                if (isDropTarget) Modifier.border(2.dp, RicetteGreenPrimary, RoundedCornerShape(18.dp)) else Modifier
+                                            )
+                                            .pointerInput(recipe.id) {
+                                                detectDragGesturesAfterLongPress(
+                                                    onDragStart = { startOffset ->
+                                                        pt = startOffset
+                                                        dragController.start(DragPayload.RecipeDrag(recipe), origin + startOffset)
+                                                    },
+                                                    onDrag = { change, dragAmount ->
+                                                        change.consume()
+                                                        pt += dragAmount
+                                                        val rootPt = origin + pt
+                                                        dragController.move(rootPt)
+                                                        if (dragController.hoveredTab != null) {
+                                                            hoveredCatDrop = null
+                                                            hoveredRecipeDropId = null
+                                                        } else {
+                                                            val cHit = catDropBounds.entries.firstOrNull { (_, r) -> r.contains(rootPt) }?.key
+                                                            hoveredCatDrop = cHit
+                                                            hoveredRecipeDropId = if (cHit == null) {
+                                                                recipeDropBounds.entries.firstOrNull { (id, r) -> id != recipe.id && r.contains(rootPt) }?.key
+                                                            } else null
+                                                        }
+                                                    },
+                                                    onDragEnd = {
+                                                        val cTarget = hoveredCatDrop
+                                                        val rTarget = hoveredRecipeDropId
+                                                        val handled = dragController.end()
+                                                        if (!handled) {
+                                                            when {
+                                                                cTarget != null && cTarget != recipe.category -> {
+                                                                    onChangeRecipeCategory(recipe.id, cTarget)
+                                                                    Toast.makeText(context, "Spostata in ${cTarget.displayName}", Toast.LENGTH_SHORT).show()
+                                                                }
+                                                                rTarget != null -> onReorderRecipes(recipe.id, rTarget)
+                                                            }
+                                                        }
+                                                        hoveredCatDrop = null
+                                                        hoveredRecipeDropId = null
+                                                    },
+                                                    onDragCancel = {
+                                                        dragController.cancel()
+                                                        hoveredCatDrop = null
+                                                        hoveredRecipeDropId = null
+                                                    }
+                                                )
+                                            }
+                                    ) {
+                                        RecipeListCard(
+                                            recipe = recipe,
+                                            onClick = { onRecipeClick(recipe.id) },
+                                            onLongClick = { contextMenuRecipe = recipe },
+                                            onToggleFavorite = { onToggleFavorite(recipe.id) }
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

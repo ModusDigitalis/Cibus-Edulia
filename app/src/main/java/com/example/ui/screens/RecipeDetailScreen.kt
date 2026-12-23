@@ -13,6 +13,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,10 +68,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -95,6 +103,8 @@ import com.example.data.TxtRecipeParser
 import com.example.model.KitchenDayOfWeek
 import com.example.model.KitchenShift
 import com.example.model.Recipe
+import com.example.ui.components.ConfirmDeleteDialog
+import com.example.ui.components.GmailSwipeContainer
 import com.example.ui.theme.JetBrainsMono
 import com.example.ui.theme.PlusJakartaSans
 import com.example.ui.theme.RicetteCardBg
@@ -120,11 +130,21 @@ fun RecipeDetailScreen(
     onDeleteRecipe: (String) -> Unit,
     onStartTimer: (String, Int) -> Unit,
     onEditRecipe: (Recipe) -> Unit,
+    onUpdateRecipe: (Recipe) -> Unit = {},
     onDuplicateRecipe: (String) -> Unit = {},
     onPlanRecipeInLine: (Recipe, Int, KitchenDayOfWeek, KitchenShift, String) -> Unit = { _, _, _, _, _ -> },
     modifier: Modifier = Modifier
 ) {
     BackHandler { onBackClick() }
+
+    var pendingDeleteIngIdx by remember { mutableStateOf<Int?>(null) }
+    var pendingDeleteStepIdx by remember { mutableStateOf<Int?>(null) }
+    val ingBounds = remember { mutableStateMapOf<Int, Rect>() }
+    var draggedIngIdx by remember { mutableStateOf<Int?>(null) }
+    var hoveredIngIdx by remember { mutableStateOf<Int?>(null) }
+    val stepBounds = remember { mutableStateMapOf<Int, Rect>() }
+    var draggedStepIdx by remember { mutableStateOf<Int?>(null) }
+    var hoveredStepIdx by remember { mutableStateOf<Int?>(null) }
 
     val context = LocalContext.current
     var currentServings by remember(recipe.id) { mutableIntStateOf(recipe.servings.coerceAtLeast(1)) }
@@ -875,58 +895,110 @@ fun RecipeDetailScreen(
                                             val pct = (ingGrams / refBaseGrams) * 100.0
                                             " (${String.format(Locale.US, "%.1f%%", pct)})"
                                         } else ""
+                                        var ingOrigin by remember(index, ingredient.name) { mutableStateOf(Offset.Zero) }
+                                        var ingPtr by remember(index, ingredient.name) { mutableStateOf(Offset.Zero) }
+                                        val isIngDragged = draggedIngIdx == index
+                                        val isIngDrop = hoveredIngIdx == index && draggedIngIdx != null && draggedIngIdx != index
 
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .clickable { checkedIngredients[ingredient.name] = !isChecked }
-                                                .padding(vertical = 8.dp, horizontal = 6.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Checkbox(
-                                                checked = isChecked,
-                                                onCheckedChange = { checkedIngredients[ingredient.name] = it },
-                                                colors = CheckboxDefaults.colors(
-                                                    checkedColor = RicetteGreenPrimary,
-                                                    uncheckedColor = RicetteTextMuted,
-                                                    checkmarkColor = Color.Black
-                                                )
-                                            )
-
-                                            Spacer(modifier = Modifier.width(6.dp))
-
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = ingredient.name,
-                                                    color = if (isChecked) RicetteTextMuted else RicetteTextPrimary,
-                                                    fontSize = 15.sp,
-                                                    fontWeight = FontWeight.Medium,
-                                                    textDecoration = if (isChecked) TextDecoration.LineThrough else TextDecoration.None
-                                                )
-                                                if (!ingredient.note.isNullOrBlank()) {
-                                                    Text(text = ingredient.note, color = RicetteTextMuted, fontSize = 11.5.sp)
-                                                }
+                                        GmailSwipeContainer(
+                                            itemKey = "det_ing_${recipe.id}_${index}_${ingredient.name}",
+                                            cornerRadius = 12.dp,
+                                            onSwipeEdit = { onEditRecipe(recipe) },
+                                            onSwipeDeleteRequest = { pendingDeleteIngIdx = index },
+                                            modifier = Modifier.onGloballyPositioned { coords ->
+                                                ingOrigin = coords.positionInRoot()
+                                                ingBounds[index] = coords.boundsInRoot()
                                             }
-
-                                            Box(
-                                                modifier = Modifier
-                                                    .clip(RoundedCornerShape(8.dp))
-                                                    .background(if (isChecked) RicetteSurfaceHighlight else RicetteGreenTint)
-                                                    .border(0.5.dp, RicetteGreenPrimary.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
-                                                    .clickable {
-                                                        ingredientForScaling = ingredient
-                                                        ingredientScaleInput = formattedAmount
+                                        ) { swipeMod ->
+                                            Row(
+                                                modifier = swipeMod
+                                                    .fillMaxWidth()
+                                                    .alpha(if (isIngDragged) 0.35f else 1f)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .background(RicetteCardBg)
+                                                    .then(
+                                                        if (isIngDrop) Modifier.border(2.dp, RicetteGreenPrimary, RoundedCornerShape(12.dp)) else Modifier
+                                                    )
+                                                    .pointerInput(recipe.id, index, recipe.ingredients.size) {
+                                                        detectDragGesturesAfterLongPress(
+                                                            onDragStart = { start ->
+                                                                ingPtr = start
+                                                                draggedIngIdx = index
+                                                            },
+                                                            onDrag = { change, amount ->
+                                                                change.consume()
+                                                                ingPtr += amount
+                                                                val rootPt = ingOrigin + ingPtr
+                                                                hoveredIngIdx = ingBounds.entries.firstOrNull { (i, r) ->
+                                                                    i != index && r.contains(rootPt)
+                                                                }?.key
+                                                            },
+                                                            onDragEnd = {
+                                                                val from = draggedIngIdx
+                                                                val to = hoveredIngIdx
+                                                                if (from != null && to != null && from != to && from in recipe.ingredients.indices && to in recipe.ingredients.indices) {
+                                                                    val mutable = recipe.ingredients.toMutableList()
+                                                                    val moved = mutable.removeAt(from)
+                                                                    mutable.add(to, moved)
+                                                                    onUpdateRecipe(recipe.copy(ingredients = mutable))
+                                                                }
+                                                                draggedIngIdx = null
+                                                                hoveredIngIdx = null
+                                                            },
+                                                            onDragCancel = {
+                                                                draggedIngIdx = null
+                                                                hoveredIngIdx = null
+                                                            }
+                                                        )
                                                     }
-                                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                                                    .clickable { checkedIngredients[ingredient.name] = !isChecked }
+                                                    .padding(vertical = 8.dp, horizontal = 6.dp),
+                                                verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Text(
-                                                    text = "$formattedAmount ${ingredient.unit}$pctStr".trim(),
-                                                    fontFamily = JetBrainsMono,
-                                                    color = if (isChecked) RicetteTextMuted else RicetteGreenPrimary,
-                                                    fontSize = 13.5.sp,
-                                                    fontWeight = FontWeight.Bold
+                                                Checkbox(
+                                                    checked = isChecked,
+                                                    onCheckedChange = { checkedIngredients[ingredient.name] = it },
+                                                    colors = CheckboxDefaults.colors(
+                                                        checkedColor = RicetteGreenPrimary,
+                                                        uncheckedColor = RicetteTextMuted,
+                                                        checkmarkColor = Color.Black
+                                                    )
                                                 )
+
+                                                Spacer(modifier = Modifier.width(6.dp))
+
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = ingredient.name,
+                                                        color = if (isChecked) RicetteTextMuted else RicetteTextPrimary,
+                                                        fontSize = 15.sp,
+                                                        fontWeight = FontWeight.Medium,
+                                                        textDecoration = if (isChecked) TextDecoration.LineThrough else TextDecoration.None
+                                                    )
+                                                    if (!ingredient.note.isNullOrBlank()) {
+                                                        Text(text = ingredient.note, color = RicetteTextMuted, fontSize = 11.5.sp)
+                                                    }
+                                                }
+
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(8.dp))
+                                                        .background(if (isChecked) RicetteSurfaceHighlight else RicetteGreenTint)
+                                                        .border(0.5.dp, RicetteGreenPrimary.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                                        .clickable {
+                                                            ingredientForScaling = ingredient
+                                                            ingredientScaleInput = formattedAmount
+                                                        }
+                                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                                ) {
+                                                    Text(
+                                                        text = "$formattedAmount ${ingredient.unit}$pctStr".trim(),
+                                                        fontFamily = JetBrainsMono,
+                                                        color = if (isChecked) RicetteTextMuted else RicetteGreenPrimary,
+                                                        fontSize = 13.5.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                }
                                             }
                                         }
 
@@ -944,22 +1016,71 @@ fun RecipeDetailScreen(
                             Text("Procedimento Esecutivo", fontFamily = PlusJakartaSans, color = RicetteTextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                             Spacer(modifier = Modifier.height(14.dp))
 
-                            recipe.steps.forEach { step ->
+                            recipe.steps.forEachIndexed { stepIdx, step ->
                                 val isStepDone = checkedSteps[step.stepNumber] ?: false
+                                var stOrigin by remember(stepIdx, step.stepNumber) { mutableStateOf(Offset.Zero) }
+                                var stPtr by remember(stepIdx, step.stepNumber) { mutableStateOf(Offset.Zero) }
+                                val isStDragged = draggedStepIdx == stepIdx
+                                val isStDrop = hoveredStepIdx == stepIdx && draggedStepIdx != null && draggedStepIdx != stepIdx
 
+                                GmailSwipeContainer(
+                                    itemKey = "det_step_${recipe.id}_${stepIdx}_${step.stepNumber}",
+                                    cornerRadius = 20.dp,
+                                    onSwipeEdit = { onEditRecipe(recipe) },
+                                    onSwipeDeleteRequest = { pendingDeleteStepIdx = stepIdx },
+                                    modifier = Modifier
+                                        .padding(bottom = 12.dp)
+                                        .onGloballyPositioned { coords ->
+                                            stOrigin = coords.positionInRoot()
+                                            stepBounds[stepIdx] = coords.boundsInRoot()
+                                        }
+                                ) { swipeMod ->
                                 Card(
                                     shape = RoundedCornerShape(20.dp),
                                     colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-                                    modifier = Modifier
+                                    modifier = swipeMod
                                         .fillMaxWidth()
-                                        .padding(bottom = 12.dp)
+                                        .alpha(if (isStDragged) 0.35f else 1f)
                                         .clip(RoundedCornerShape(20.dp))
                                         .background(RicetteCardGradientBrush)
                                         .border(
-                                            1.dp,
-                                            if (isStepDone) RicetteGreenPrimary.copy(alpha = 0.6f) else RicetteCardBorder,
-                                            RoundedCornerShape(20.dp)
+                                            width = if (isStDrop) 2.dp else 1.dp,
+                                            color = if (isStDrop || isStepDone) RicetteGreenPrimary.copy(alpha = if (isStDrop) 1f else 0.6f) else RicetteCardBorder,
+                                            shape = RoundedCornerShape(20.dp)
                                         )
+                                        .pointerInput(recipe.id, stepIdx, recipe.steps.size) {
+                                            detectDragGesturesAfterLongPress(
+                                                onDragStart = { start ->
+                                                    stPtr = start
+                                                    draggedStepIdx = stepIdx
+                                                },
+                                                onDrag = { change, amount ->
+                                                    change.consume()
+                                                    stPtr += amount
+                                                    val rootPt = stOrigin + stPtr
+                                                    hoveredStepIdx = stepBounds.entries.firstOrNull { (i, r) ->
+                                                        i != stepIdx && r.contains(rootPt)
+                                                    }?.key
+                                                },
+                                                onDragEnd = {
+                                                    val from = draggedStepIdx
+                                                    val to = hoveredStepIdx
+                                                    if (from != null && to != null && from != to && from in recipe.steps.indices && to in recipe.steps.indices) {
+                                                        val mutable = recipe.steps.toMutableList()
+                                                        val moved = mutable.removeAt(from)
+                                                        mutable.add(to, moved)
+                                                        val reindexed = mutable.mapIndexed { idx, s -> s.copy(stepNumber = idx + 1) }
+                                                        onUpdateRecipe(recipe.copy(steps = reindexed))
+                                                    }
+                                                    draggedStepIdx = null
+                                                    hoveredStepIdx = null
+                                                },
+                                                onDragCancel = {
+                                                    draggedStepIdx = null
+                                                    hoveredStepIdx = null
+                                                }
+                                            )
+                                        }
                                         .clickable { checkedSteps[step.stepNumber] = !isStepDone }
                                 ) {
                                     Column(modifier = Modifier.padding(16.dp)) {
@@ -1038,6 +1159,7 @@ fun RecipeDetailScreen(
                                             }
                                         }
                                     }
+                                }
                                 }
                             }
 
@@ -1491,6 +1613,44 @@ fun RecipeDetailScreen(
                 },
                 containerColor = RicetteCardBg
             )
+        }
+
+        pendingDeleteIngIdx?.let { idx ->
+            val target = recipe.ingredients.getOrNull(idx)
+            if (target != null) {
+                ConfirmDeleteDialog(
+                    title = "Eliminare?",
+                    message = "Eliminare ingrediente \"${target.name}\"?",
+                    onDismiss = { pendingDeleteIngIdx = null },
+                    onConfirm = {
+                        val updated = recipe.ingredients.filterIndexed { i, _ -> i != idx }
+                        onUpdateRecipe(recipe.copy(ingredients = updated))
+                        pendingDeleteIngIdx = null
+                    }
+                )
+            } else {
+                pendingDeleteIngIdx = null
+            }
+        }
+
+        pendingDeleteStepIdx?.let { idx ->
+            val target = recipe.steps.getOrNull(idx)
+            if (target != null) {
+                ConfirmDeleteDialog(
+                    title = "Eliminare?",
+                    message = "Eliminare passaggio ${target.stepNumber}?",
+                    onDismiss = { pendingDeleteStepIdx = null },
+                    onConfirm = {
+                        val updated = recipe.steps
+                            .filterIndexed { i, _ -> i != idx }
+                            .mapIndexed { i, s -> s.copy(stepNumber = i + 1) }
+                        onUpdateRecipe(recipe.copy(steps = updated))
+                        pendingDeleteStepIdx = null
+                    }
+                )
+            } else {
+                pendingDeleteStepIdx = null
+            }
         }
     }
 }

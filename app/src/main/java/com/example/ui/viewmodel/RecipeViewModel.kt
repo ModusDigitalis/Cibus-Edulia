@@ -4,18 +4,23 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.RecipeRepository
+import com.example.data.ShoppingListRepository
 import com.example.data.StockRepository
 import com.example.data.TaskRepository
 import com.example.data.TxtRecipeParser
+import com.example.model.CalendarDayEntry
 import com.example.model.KitchenDayOfWeek
 import com.example.model.KitchenSettings
 import com.example.model.KitchenShift
 import com.example.model.KitchenTask
+import com.example.model.NamedKitchenTimer
 import com.example.model.Recipe
 import com.example.model.RecipeCategory
+import com.example.model.ShoppingItem
 import com.example.model.SortOption
 import com.example.model.StockItem
 import com.example.model.TaskPriority
+import com.example.model.TimerPreset
 import com.example.server.KitchenServerForegroundService
 import com.example.server.LocalKitchenServer
 import kotlinx.coroutines.Dispatchers
@@ -31,8 +36,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 enum class MainNavigationTab {
-    RECIPES,
     PLANNER,
+    RECIPES,
+    SHOPPING,
     SERVER_TOOLS,
     PROFILE
 }
@@ -59,6 +65,7 @@ class RecipeViewModel(
     private val recipeRepo = RecipeRepository.getInstance(application.applicationContext)
     private val stockRepo = StockRepository.getInstance()
     private val taskRepo = TaskRepository.getInstance(application.applicationContext)
+    private val shoppingRepo = ShoppingListRepository.getInstance(application.applicationContext)
     private val prefs = application.getSharedPreferences("kitchen_settings", android.content.Context.MODE_PRIVATE)
 
     private fun loadSettings(): KitchenSettings {
@@ -139,6 +146,7 @@ class RecipeViewModel(
         recipeRepo = recipeRepo,
         stockRepo = stockRepo,
         taskRepo = taskRepo,
+        shoppingRepo = shoppingRepo,
         settingsProvider = { _settings.value },
         onUpdateSettings = { updateSettings(it) }
     )
@@ -148,10 +156,24 @@ class RecipeViewModel(
         if (keepServerAlive) {
             KitchenServerForegroundService.start(application.applicationContext)
         }
+        ensureMultiTimerLoop()
+        startAutoPurgeLoop()
     }
 
-    // Navigation & View State
-    private val _activeTab = MutableStateFlow(MainNavigationTab.RECIPES)
+    private fun startAutoPurgeLoop() {
+        taskRepo.purgeExpiredCompletedTasks()
+        viewModelScope.launch {
+            while (true) {
+                delay(60_000L)
+                if (taskRepo.purgeExpiredCompletedTasks() > 0) {
+                    localServer.invalidateJsonCache()
+                }
+            }
+        }
+    }
+
+    // Navigation & View State (To-Do Linea is first/default landing screen)
+    private val _activeTab = MutableStateFlow(MainNavigationTab.PLANNER)
     val activeTab: StateFlow<MainNavigationTab> = _activeTab.asStateFlow()
 
     private val _selectedRecipeId = MutableStateFlow<String?>(null)
@@ -185,8 +207,21 @@ class RecipeViewModel(
     private val _selectedCategory = MutableStateFlow(RecipeCategory.TUTTE)
     val selectedCategory: StateFlow<RecipeCategory> = _selectedCategory.asStateFlow()
 
-    private val _sortOption = MutableStateFlow(SortOption.RECENTI)
+    private val _sortOption = MutableStateFlow(
+        prefs.getString("sort_option", SortOption.RECENTI.name)?.let {
+            runCatching { SortOption.valueOf(it) }.getOrNull()
+        } ?: SortOption.RECENTI
+    )
     val sortOption: StateFlow<SortOption> = _sortOption.asStateFlow()
+
+    private val _selectedPlannerDateIso = MutableStateFlow(
+        com.example.ui.components.calendarTodayIso()
+    )
+    val selectedPlannerDateIso: StateFlow<String> = _selectedPlannerDateIso.asStateFlow()
+
+    fun setSelectedPlannerDateIso(dateIso: String) {
+        _selectedPlannerDateIso.value = dateIso
+    }
 
     private val _isGridView = MutableStateFlow(false)
     val isGridView: StateFlow<Boolean> = _isGridView.asStateFlow()
@@ -211,6 +246,11 @@ class RecipeViewModel(
     val allRecipes = recipeRepo.recipes
     val stockItems = stockRepo.stockItems
     val tasks = taskRepo.tasks
+    val calendarDays: StateFlow<Map<String, CalendarDayEntry>> = taskRepo.calendarDays
+    val timerPresets: StateFlow<List<TimerPreset>> = taskRepo.timerPresets
+    val namedTimers: StateFlow<List<NamedKitchenTimer>> = taskRepo.namedTimers
+    val shoppingItems: StateFlow<List<ShoppingItem>> = shoppingRepo.items
+    private var multiTimerJob: Job? = null
 
     // Filtered recipes
     val filteredRecipes: StateFlow<List<Recipe>> = combine(
@@ -236,6 +276,7 @@ class RecipeViewModel(
             }
         }
         when (sort) {
+            SortOption.MANUALE -> list
             SortOption.RECENTI -> list.sortedByDescending { it.createdAt }
             SortOption.ALFABETICO -> list.sortedBy { it.title.lowercase() }
             SortOption.TEMPO -> list.sortedBy { it.prepTimeMinutes }
@@ -281,7 +322,12 @@ class RecipeViewModel(
     }
 
     fun updateRecipe(recipe: Recipe) {
-        recipeRepo.updateRecipe(recipe)
+        if (recipeRepo.getRecipeById(recipe.id) == null) {
+            recipeRepo.addRecipe(recipe)
+        } else {
+            recipeRepo.updateRecipe(recipe)
+        }
+        localServer.invalidateJsonCache()
         _editingRecipe.value = null
     }
 
@@ -336,6 +382,7 @@ class RecipeViewModel(
 
     fun setSortOption(sort: SortOption) {
         _sortOption.value = sort
+        prefs.edit().putString("sort_option", sort.name).apply()
     }
 
     fun toggleGridView() {
@@ -357,15 +404,175 @@ class RecipeViewModel(
         recipeRepo.clearAllRecipes()
         taskRepo.clearAllTasks()
         stockRepo.clearAllStock()
+        shoppingRepo.clearAll()
         val resetSettings = KitchenSettings()
         _settings.value = resetSettings
         saveSettings(resetSettings)
         localServer.invalidateJsonCache()
     }
 
+    // Shopping List actions
+    fun addShoppingItem(name: String, quantity: String, category: String, note: String = "") {
+        shoppingRepo.addItem(name, quantity, category, note)
+        localServer.invalidateJsonCache()
+    }
+
+    fun updateShoppingItem(item: ShoppingItem) {
+        shoppingRepo.updateItem(item)
+        localServer.invalidateJsonCache()
+    }
+
+    fun toggleShoppingItem(id: String) {
+        shoppingRepo.toggleChecked(id)
+        localServer.invalidateJsonCache()
+    }
+
+    fun deleteShoppingItem(id: String) {
+        shoppingRepo.deleteItem(id)
+        localServer.invalidateJsonCache()
+    }
+
+    fun clearCheckedShoppingItems() {
+        shoppingRepo.clearChecked()
+        localServer.invalidateJsonCache()
+    }
+
+    fun clearAllShoppingItems() {
+        shoppingRepo.clearAll()
+        localServer.invalidateJsonCache()
+    }
+
+    fun importShoppingFromRecipe(recipe: Recipe, targetServings: Int): Int {
+        val count = shoppingRepo.importFromRecipe(recipe, targetServings)
+        localServer.invalidateJsonCache()
+        return count
+    }
+
+    fun importShoppingFromPlanner(onlyPending: Boolean): Int {
+        val targetTasks = if (onlyPending) taskRepo.tasks.value.filterNot { it.isCompleted } else taskRepo.tasks.value
+        val count = shoppingRepo.importFromPlannerTasks(targetTasks, recipeRepo.recipes.value)
+        localServer.invalidateJsonCache()
+        return count
+    }
+
+    fun exportShoppingTxt(): String = shoppingRepo.exportTxt()
+
+    fun reorderShoppingItems(fromId: String, toId: String) {
+        shoppingRepo.reorderItems(fromId, toId)
+        localServer.invalidateJsonCache()
+    }
+
+    fun moveShoppingItemToCategory(id: String, category: String) {
+        shoppingRepo.moveItemToCategory(id, category)
+        localServer.invalidateJsonCache()
+    }
+
+    fun copyTaskToShopping(task: KitchenTask) {
+        shoppingRepo.addItem(
+            name = task.title,
+            quantity = "",
+            category = shoppingRepo.guessCategoryForName(task.title),
+            note = "Da To-Do"
+        )
+        localServer.invalidateJsonCache()
+    }
+
+    fun copyTaskToNewRecipe(task: KitchenTask) {
+        val draft = Recipe(
+            id = java.util.UUID.randomUUID().toString(),
+            title = task.title,
+            category = RecipeCategory.PRIMI,
+            prepTimeMinutes = task.estimatedMinutes.coerceAtLeast(10),
+            servings = task.portions.coerceAtLeast(1),
+            description = task.notes,
+            ingredients = emptyList(),
+            steps = emptyList()
+        )
+        _editingRecipe.value = draft
+        _activeTab.value = MainNavigationTab.RECIPES
+    }
+
+    fun copyRecipeToTask(recipe: Recipe, dateIso: String = _selectedPlannerDateIso.value) {
+        val day = com.example.ui.components.isoToKitchenDay(dateIso)
+        taskRepo.addTaskFromRecipe(
+            recipe = recipe,
+            portions = recipe.servings,
+            day = day,
+            shift = KitchenShift.MISE_EN_PLACE,
+            assignedTo = "Brigata",
+            priority = TaskPriority.MEDIA,
+            dateIso = dateIso
+        )
+        localServer.invalidateJsonCache()
+    }
+
+    fun copyShoppingItemToTask(item: ShoppingItem, dateIso: String = _selectedPlannerDateIso.value) {
+        val day = com.example.ui.components.isoToKitchenDay(dateIso)
+        val qty = if (item.quantity.isNotBlank()) " (${item.quantity})" else ""
+        taskRepo.addTask(
+            KitchenTask(
+                id = java.util.UUID.randomUUID().toString(),
+                title = "Comprare ${item.name}$qty",
+                dayOfWeek = day,
+                dateIso = dateIso
+            )
+        )
+        localServer.invalidateJsonCache()
+    }
+
+    fun copyIngredientToShopping(
+        name: String,
+        amount: Double,
+        unit: String,
+        note: String?,
+        sourceRecipeTitle: String
+    ) {
+        val qtyStr = if (amount > 0.0) {
+            val fmt = if (amount >= 100.0 || amount % 1.0 == 0.0) {
+                String.format(java.util.Locale.US, "%.0f", amount)
+            } else {
+                String.format(java.util.Locale.US, "%.1f", amount)
+            }
+            "$fmt $unit".trim()
+        } else ""
+        shoppingRepo.addItem(
+            name = name,
+            quantity = qtyStr,
+            category = shoppingRepo.guessCategoryForName(name),
+            note = note.orEmpty(),
+            sourceRecipeTitle = sourceRecipeTitle
+        )
+        localServer.invalidateJsonCache()
+    }
+
+    fun reorderRecipes(fromId: String, toId: String) {
+        if (_sortOption.value != SortOption.MANUALE) {
+            // Freeze current displayed order into repo before applying manual swap
+            val orderedIds = filteredRecipes.value.map { it.id }
+            if (orderedIds.isNotEmpty()) {
+                val byId = recipeRepo.recipes.value.associateBy { it.id }
+                val currentOrdered = orderedIds.mapNotNull { byId[it] } +
+                    recipeRepo.recipes.value.filter { it.id !in orderedIds }
+                // Apply move sequentially via reorderRecipes
+                val fromIdx = currentOrdered.indexOfFirst { it.id == fromId }
+                val toIdx = currentOrdered.indexOfFirst { it.id == toId }
+                if (fromIdx >= 0 && toIdx >= 0) {
+                    setSortOption(SortOption.MANUALE)
+                    recipeRepo.reorderRecipes(fromId, toId)
+                    localServer.invalidateJsonCache()
+                    return
+                }
+            }
+            setSortOption(SortOption.MANUALE)
+        }
+        recipeRepo.reorderRecipes(fromId, toId)
+        localServer.invalidateJsonCache()
+    }
+
     fun deleteRecipe(id: String) {
         recipeRepo.deleteRecipe(id)
         if (_selectedRecipeId.value == id) _selectedRecipeId.value = null
+        localServer.invalidateJsonCache()
     }
 
     fun toggleFavorite(id: String) {
@@ -385,6 +592,7 @@ class RecipeViewModel(
     fun changeRecipeCategory(recipeId: String, newCategory: RecipeCategory) {
         val orig = recipeRepo.getRecipeById(recipeId) ?: return
         recipeRepo.updateRecipe(orig.copy(category = newCategory))
+        localServer.invalidateJsonCache()
     }
 
     fun moveCategoryOrder(fromIndex: Int, toIndex: Int) {
@@ -566,10 +774,28 @@ class RecipeViewModel(
     // Tasks Actions
     fun toggleTask(id: String) {
         taskRepo.toggleTaskCompletion(id)
+        localServer.invalidateJsonCache()
     }
 
     fun deleteTask(id: String) {
         taskRepo.deleteTask(id)
+        localServer.invalidateJsonCache()
+    }
+
+    fun rescheduleTaskToDate(id: String, targetDateIso: String, targetDay: KitchenDayOfWeek) {
+        taskRepo.rescheduleTaskToDate(id, targetDateIso, targetDay)
+        localServer.invalidateJsonCache()
+    }
+
+    fun reorderTasks(fromId: String, toId: String) {
+        taskRepo.reorderTasks(fromId, toId)
+        localServer.invalidateJsonCache()
+    }
+
+    fun purgeExpiredTasks() {
+        if (taskRepo.purgeExpiredCompletedTasks() > 0) {
+            localServer.invalidateJsonCache()
+        }
     }
 
     fun updateTask(task: KitchenTask) {
@@ -580,8 +806,17 @@ class RecipeViewModel(
         taskRepo.addTask(task)
     }
 
-    fun addTaskFromRecipe(recipe: Recipe, portions: Int, day: KitchenDayOfWeek, shift: KitchenShift, assignedTo: String, priority: TaskPriority) {
-        taskRepo.addTaskFromRecipe(recipe, portions, day, shift, assignedTo, priority)
+    fun addTaskFromRecipe(
+        recipe: Recipe,
+        portions: Int,
+        day: KitchenDayOfWeek,
+        shift: KitchenShift,
+        assignedTo: String,
+        priority: TaskPriority,
+        dateIso: String? = null,
+        repeatDays: Set<KitchenDayOfWeek> = emptySet()
+    ) {
+        taskRepo.addTaskFromRecipe(recipe, portions, day, shift, assignedTo, priority, dateIso, repeatDays)
     }
 
     fun clearCompletedTasks(day: KitchenDayOfWeek) {
@@ -590,6 +825,161 @@ class RecipeViewModel(
 
     fun generateWeeklyPlanTxt(): String {
         return taskRepo.generateWeeklyPlanTxt()
+    }
+
+    // Calendar day actions (Work/Rest & Events)
+    fun toggleWorkDay(dateIso: String) {
+        taskRepo.toggleWorkDay(dateIso)
+    }
+
+    fun setDayEvent(dateIso: String, eventTitle: String) {
+        taskRepo.setDayEvent(dateIso, eventTitle)
+    }
+
+    // Multi-timer & customizable quick presets actions
+    private fun ensureMultiTimerLoop() {
+        val hasRunning = taskRepo.namedTimers.value.any { it.isRunning }
+        if (!hasRunning) {
+            multiTimerJob?.cancel()
+            multiTimerJob = null
+            return
+        }
+        if (multiTimerJob?.isActive == true) return
+        multiTimerJob = viewModelScope.launch {
+            while (true) {
+                delay(500)
+                val now = System.currentTimeMillis()
+                val current = taskRepo.namedTimers.value
+                var anyChanged = false
+                var anyExpired = false
+                val updated = current.map { t ->
+                    if (!t.isRunning) return@map t
+                    val rem = if (t.endEpochMs > 0L) {
+                        ((t.endEpochMs - now + 999L) / 1000L).toInt().coerceAtLeast(0)
+                    } else {
+                        (t.remainingSeconds - 1).coerceAtLeast(0)
+                    }
+                    if (rem != t.remainingSeconds || rem == 0) {
+                        anyChanged = true
+                    }
+                    if (rem == 0) {
+                        anyExpired = true
+                        t.copy(remainingSeconds = 0, isRunning = false, isFinished = true, endEpochMs = 0L)
+                    } else {
+                        t.copy(remainingSeconds = rem)
+                    }
+                }
+                if (anyChanged) {
+                    taskRepo.persistNamedTimers(updated)
+                }
+                if (anyExpired) {
+                    onTimerExpired()
+                }
+                if (updated.none { it.isRunning }) {
+                    multiTimerJob = null
+                    break
+                }
+            }
+        }
+    }
+
+    fun addNamedTimer(label: String, minutes: Int, autoStart: Boolean = true) {
+        val safeMins = minutes.coerceIn(1, 720)
+        val totalSecs = safeMins * 60
+        val now = System.currentTimeMillis()
+        val newTimer = NamedKitchenTimer(
+            id = java.util.UUID.randomUUID().toString(),
+            label = label.trim().ifBlank { "Timer ${safeMins}m" },
+            totalSeconds = totalSecs,
+            remainingSeconds = totalSecs,
+            isRunning = autoStart,
+            isFinished = false,
+            endEpochMs = if (autoStart) now + totalSecs * 1000L else 0L
+        )
+        taskRepo.persistNamedTimers(listOf(newTimer) + taskRepo.namedTimers.value)
+        ensureMultiTimerLoop()
+    }
+
+    fun toggleNamedTimer(id: String) {
+        val now = System.currentTimeMillis()
+        val updated = taskRepo.namedTimers.value.map { t ->
+            if (t.id != id) return@map t
+            if (t.isRunning) {
+                t.copy(isRunning = false, endEpochMs = 0L)
+            } else {
+                val rem = if (t.remainingSeconds > 0) t.remainingSeconds else t.totalSeconds
+                t.copy(
+                    remainingSeconds = rem,
+                    isRunning = true,
+                    isFinished = false,
+                    endEpochMs = now + rem * 1000L
+                )
+            }
+        }
+        taskRepo.persistNamedTimers(updated)
+        ensureMultiTimerLoop()
+    }
+
+    fun renameNamedTimer(id: String, newLabel: String) {
+        val clean = newLabel.trim()
+        if (clean.isBlank()) return
+        taskRepo.persistNamedTimers(
+            taskRepo.namedTimers.value.map { if (it.id == id) it.copy(label = clean) else it }
+        )
+    }
+
+    fun adjustNamedTimerSeconds(id: String, deltaSeconds: Int) {
+        val now = System.currentTimeMillis()
+        val updated = taskRepo.namedTimers.value.map { t ->
+            if (t.id != id) return@map t
+            val newRem = (t.remainingSeconds + deltaSeconds).coerceAtLeast(0)
+            val newTot = maxOf(t.totalSeconds, newRem).coerceAtLeast(1)
+            val running = t.isRunning && newRem > 0
+            t.copy(
+                totalSeconds = newTot,
+                remainingSeconds = newRem,
+                isRunning = running,
+                isFinished = false,
+                endEpochMs = if (running) now + newRem * 1000L else 0L
+            )
+        }
+        taskRepo.persistNamedTimers(updated)
+        ensureMultiTimerLoop()
+    }
+
+    fun resetNamedTimer(id: String) {
+        taskRepo.persistNamedTimers(
+            taskRepo.namedTimers.value.map { t ->
+                if (t.id == id) t.copy(
+                    remainingSeconds = t.totalSeconds,
+                    isRunning = false,
+                    isFinished = false,
+                    endEpochMs = 0L
+                ) else t
+            }
+        )
+        ensureMultiTimerLoop()
+    }
+
+    fun deleteNamedTimer(id: String) {
+        taskRepo.persistNamedTimers(taskRepo.namedTimers.value.filterNot { it.id == id })
+        ensureMultiTimerLoop()
+    }
+
+    fun addTimerPreset(label: String, minutes: Int) {
+        taskRepo.addTimerPreset(label, minutes)
+    }
+
+    fun updateTimerPreset(preset: TimerPreset) {
+        taskRepo.updateTimerPreset(preset)
+    }
+
+    fun deleteTimerPreset(id: String) {
+        taskRepo.deleteTimerPreset(id)
+    }
+
+    fun resetTimerPresets() {
+        taskRepo.resetTimerPresets()
     }
 
     // Server actions
@@ -606,8 +996,9 @@ class RecipeViewModel(
         stockRepo.deleteStockItem(id)
     }
 
-    // Timer actions
+    // Timer actions (legacy single timer + mirrored named timer for RecipeDetail compatibility)
     fun startTimer(title: String, minutes: Int) {
+        addNamedTimer(title, minutes, autoStart = true)
         val totalSecs = (minutes * 60).coerceAtLeast(1)
         _timerState.value = TimerState(
             title = title,

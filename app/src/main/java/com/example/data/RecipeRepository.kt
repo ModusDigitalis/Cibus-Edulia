@@ -153,6 +153,18 @@ class RecipeRepository(
         saveToDisk()
     }
 
+    fun reorderRecipes(fromId: String, toId: String) {
+        if (fromId == toId) return
+        val mutable = _recipes.value.toMutableList()
+        val fromIdx = mutable.indexOfFirst { it.id == fromId }
+        val toIdx = mutable.indexOfFirst { it.id == toId }
+        if (fromIdx < 0 || toIdx < 0 || fromIdx == toIdx) return
+        val moved = mutable.removeAt(fromIdx)
+        mutable.add(toIdx, moved)
+        _recipes.value = mutable
+        saveToDisk()
+    }
+
     fun importAndSaveRecipes(incoming: List<Recipe>): Int {
         val current = _recipes.value.toMutableList()
         incoming.forEach { inc ->

@@ -275,21 +275,23 @@
     padding: 6px 8px;
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
   }
-  .bottom-nav-inner { height: 54px; display: flex; align-items: center; gap: 8px; }
+  .bottom-nav-inner { height: 54px; display: flex; align-items: center; gap: 4px; }
   .nav-item {
-    flex: 1; height: 100%; border-radius: 20px;
+    flex: 1; min-width: 0; height: 100%; border-radius: 18px;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    color: var(--text-muted); font-size: 11px; font-weight: 600;
+    color: var(--text-muted); font-size: 10px; font-weight: 600; white-space: nowrap;
     cursor: pointer; transition: 0.18s; border: 1px solid transparent; position: relative;
+    padding: 0 2px;
   }
+  .nav-item span:not(.nav-badge) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .nav-item.active {
     background: var(--primary-tint); border-color: rgba(16, 185, 129, 0.4);
     color: var(--text); font-weight: 800;
   }
   .nav-item.active svg { color: var(--primary); }
-  .nav-item svg { width: 20px; height: 20px; margin-bottom: 2px; color: var(--text-muted); transition: color 0.16s; }
+  .nav-item svg { width: 19px; height: 19px; margin-bottom: 2px; color: var(--text-muted); transition: color 0.16s; }
   .nav-badge {
-    position: absolute; top: 5px; right: calc(50% - 22px);
+    position: absolute; top: 4px; right: calc(50% - 20px);
     background: var(--primary); color: var(--on-primary);
     font-size: 9px; font-weight: 900; padding: 1px 5px; border-radius: 99px;
   }
@@ -479,6 +481,178 @@
     .screen { max-width: 100% !important; padding: 0 !important; }
     .modal-backdrop { display: none !important; }
   }
+
+  /* Planner Calendar, Inline Timers & Repeat Chips */
+  .planner-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .cal-strip {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 4px 0 6px 0;
+    scrollbar-width: none;
+  }
+  .cal-strip::-webkit-scrollbar { display: none; }
+  .cal-slot {
+    flex: 0 0 50px;
+    min-height: 64px;
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    padding: 6px 2px;
+    transition: transform 0.12s, background 0.15s, border-color 0.15s;
+  }
+  .cal-slot:active { transform: scale(0.95); }
+  .cal-slot.selected { background: var(--primary); border-color: var(--primary); color: #04120C; }
+  .cal-slot.today:not(.selected) { border-color: rgba(16,185,129,0.75); }
+  .cal-slot.rest:not(.selected) { background: rgba(100,116,139,0.14); color: var(--text-muted); }
+  .cal-slot.has-event:not(.selected) { border-color: rgba(245,158,11,0.7); }
+  .cal-dots { display: flex; gap: 3px; height: 6px; align-items: center; }
+  .cal-dot { width: 5px; height: 5px; border-radius: 50%; }
+  .cal-month-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .cal-month-cell {
+    min-height: 44px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .cal-month-cell.other-month { opacity: 0.35; }
+  .cal-month-cell.selected { background: var(--primary); color: #04120C; }
+  .cal-month-cell.today:not(.selected) { border-color: var(--primary); }
+  .cal-month-cell.rest:not(.selected) { background: rgba(100,116,139,0.16); color: var(--text-muted); }
+  .scope-bar {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    padding: 4px;
+    border-radius: 13px;
+    margin-top: 10px;
+  }
+  .scope-btn {
+    flex: 1;
+    min-height: 40px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-sec);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .scope-btn.active { background: var(--primary); color: #04120C; font-weight: 800; }
+  .timer-preset-row {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    padding: 6px 0 4px 0;
+    scrollbar-width: none;
+  }
+  .timer-preset-row::-webkit-scrollbar { display: none; }
+  .timer-preset-chip {
+    flex: 0 0 auto;
+    min-height: 42px;
+    padding: 8px 14px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .timer-preset-chip:active { transform: scale(0.96); border-color: var(--primary); }
+  .named-timer-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 12px;
+    margin-top: 8px;
+  }
+  .named-timer-card.running { border-color: rgba(16,185,129,0.65); }
+  .named-timer-card.finished { background: rgba(239,68,68,0.14); border-color: rgba(239,68,68,0.7); }
+  .timer-prog-track { height: 4px; background: var(--card); border-radius: 99px; overflow: hidden; margin: 6px 0; }
+  .timer-prog-fill { height: 100%; background: var(--primary); border-radius: 99px; transition: width 0.3s linear; }
+  .repeat-days-row { display: flex; gap: 5px; margin-top: 6px; }
+  .repeat-day-chip {
+    flex: 1;
+    min-height: 44px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-sec);
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .repeat-day-chip.active { background: var(--primary); border-color: var(--primary); color: #04120C; }
+  .blue-fab { display: none !important; }
+  #floatingTimerBanner { display: none !important; }
+
+  /* Lista Spesa */
+  .shop-progress-track { width: 100%; height: 6px; border-radius: 99px; background: var(--surface); overflow: hidden; margin-top: 5px; }
+  .shop-progress-fill { height: 100%; background: var(--primary); border-radius: 99px; transition: width 0.22s ease; }
+  .shop-quick-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 10px; margin: 10px 0; }
+  .shop-chip {
+    min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text-sec); font-size: 11.5px; font-weight: 700;
+    cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+  .shop-chip.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+  .shop-chip.tint { background: var(--primary-tint); border-color: var(--primary); color: var(--primary); }
+  .shop-row {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 6px 6px 6px 4px; margin-bottom: 8px;
+  }
+  .shop-row.done { opacity: 0.62; }
+  .shop-check-btn {
+    width: 44px; height: 44px; border: none; background: transparent; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .shop-check-circle {
+    width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--text-muted);
+    display: flex; align-items: center; justify-content: center; color: var(--on-primary); font-size: 13px; font-weight: 900;
+  }
+  .shop-row.done .shop-check-circle { background: var(--primary); border-color: var(--primary); }
+  .shop-qty-pill {
+    background: var(--primary-tint); color: var(--primary); font-family: var(--font-mono);
+    font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 8px; white-space: nowrap;
+  }
+  .shop-icon-btn {
+    width: 40px; height: 40px; border-radius: 12px; border: none; background: transparent;
+    color: var(--text-sec); font-size: 15px; cursor: pointer; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .shop-cat-hdr {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; font-weight: 800; color: var(--primary); letter-spacing: 0.8px;
+    margin: 12px 2px 6px;
+  }
 </style>
 </head>
 <body>
@@ -502,85 +676,148 @@
   </div>
 </div>
 
-<!-- TAB 1: RICETTE -->
-<div id="screenRecipes" class="screen active">
-  <div class="top-header">
-    <div>
-      <div class="brand-pill" onclick="loadAllData(true)" style="cursor:pointer;" title="Tocca per sincronizzare">
-        <span id="syncStatusDot" class="sync-dot"></span>
-        <span id="syncStatusLabel">Sincronizzato Live</span>
+<!-- TAB 1: TO-DO LINEA (SCHERMATA INIZIALE) -->
+<div id="screenPlanner" class="screen active">
+  <div class="top-header" style="align-items:center;padding-bottom:8px;">
+    <h1 class="title-lg" style="margin:0;font-size:24px;">To-Do Linea</h1>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <button class="circle-btn" onclick="exportWeeklyPlanTxt()" title="Esporta Piano .TXT">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+      </button>
+      <button class="circle-btn primary" onclick="openTaskEditorModal(null)" title="Nuova Attività">
+        <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- 1. Calendario scorrevole: turni lavoro/riposo, eventi e vista Giorno/Settimana/Mese -->
+  <div class="planner-panel" id="plannerCalendarCard">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <button type="button" onclick="togglePlannerMonthGrid()" style="background:transparent;border:none;color:var(--text);font-size:15px;font-weight:800;display:inline-flex;align-items:center;gap:6px;cursor:pointer;min-height:40px;padding:0 4px;">
+        <span style="color:var(--primary);">📅</span>
+        <span id="plannerMonthLabel">Calendario</span>
+        <span id="plannerMonthArrow" style="font-size:12px;color:var(--text-sec);">▼</span>
+      </button>
+      <button id="plannerTodayBtn" type="button" class="btn btn-tint" style="display:none;padding:6px 10px;font-size:11px;min-height:36px;" onclick="selectPlannerDate(getTodayIso())">Oggi</button>
+    </div>
+
+    <div id="plannerScrollStrip" class="cal-strip"></div>
+
+    <div id="plannerMonthGridWrap" style="display:none;margin-top:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <button type="button" class="circle-btn" style="width:36px;height:36px;" onclick="shiftPlannerDisplayMonth(-1)" title="Mese precedente">‹</button>
+        <span id="plannerGridMonthTitle" style="font-size:13px;font-weight:800;"></span>
+        <button type="button" class="circle-btn" style="width:36px;height:36px;" onclick="shiftPlannerDisplayMonth(1)" title="Mese successivo">›</button>
       </div>
-      <h1 class="title-lg">Ricettario</h1>
-      <p class="subtitle-sm" id="headerBrigadeSub">Brigata Centrale • Executive Chef</p>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:10.5px;font-weight:800;color:var(--text-muted);">
+        <span>L</span><span>M</span><span>M</span><span>G</span><span>V</span><span>S</span><span>D</span>
+      </div>
+      <div id="plannerMonthGrid" class="cal-month-grid"></div>
     </div>
-    <div class="icon-btn-group">
-      <button class="circle-btn" id="btnToggleSearch" onclick="toggleSearchBar()" title="Cerca Ricetta">
-        <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;">
+      <div style="min-width:0;flex:1;">
+        <div id="plannerSelectedDateFull" style="font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+        <div id="plannerSelectedEventSub" style="display:none;font-size:11px;font-weight:700;color:#F59E0B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+      </div>
+      <button id="btnToggleWorkDay" type="button" class="btn btn-tint" style="padding:7px 10px;font-size:11.5px;min-height:40px;" onclick="toggleSelectedWorkDay()">Lavoro</button>
+      <button id="btnEditDayEvent" type="button" class="btn btn-surface" style="padding:7px 10px;font-size:11.5px;min-height:40px;" onclick="openDayEventModal()">Evento</button>
+    </div>
+
+    <div class="scope-bar">
+      <button id="scopeBtnGIORNO" type="button" class="scope-btn active" onclick="setPlannerScope('GIORNO')">Giorno</button>
+      <button id="scopeBtnSETTIMANA" type="button" class="scope-btn" onclick="setPlannerScope('SETTIMANA')">Settimana</button>
+      <button id="scopeBtnMESE" type="button" class="scope-btn" onclick="setPlannerScope('MESE')">Mese</button>
+    </div>
+  </div>
+
+  <!-- 2. Timer rapidi inline nominabili con tasti veloci personalizzabili -->
+  <div class="planner-panel" id="plannerTimersCard">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span style="font-size:15px;font-weight:800;">⏱ Timer Rapidi</span>
+        <span id="inlineTimerCountBadge" style="display:none;background:var(--primary-tint);color:var(--primary);font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:99px;">0</span>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button type="button" class="circle-btn" style="width:38px;height:38px;" onclick="openTimerPresetsModal()" title="Personalizza minutaggi rapidi">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+        </button>
+        <button type="button" class="btn btn-tint" style="padding:7px 11px;font-size:12px;min-height:38px;" onclick="openNewNamedTimerModal()">+ Timer</button>
+      </div>
+    </div>
+    <div id="inlineTimerPresetsRow" class="timer-preset-row"></div>
+    <div id="inlineTimersList"></div>
+  </div>
+
+  <!-- 3. Progresso, filtri turno e lista mansioni -->
+  <div class="progress-card" style="padding:13px 14px;margin-bottom:10px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span id="plannerProgressTitle" style="font-size:13.5px;font-weight:800;">Lista</span>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button id="btnClearDoneTasks" class="btn btn-surface" style="display:none;padding:4px 9px;font-size:11px;color:var(--primary);border-color:var(--primary);" onclick="clearCompletedTasksNow()">Pulisci</button>
+        <span id="plannerProgressCount" style="font-size:13px;font-weight:800;color:var(--primary);">0 / 0</span>
+      </div>
+    </div>
+    <div class="progress-bar-bg">
+      <div id="plannerProgressBar" class="progress-bar-fill" style="width:0%;"></div>
+    </div>
+  </div>
+
+  <div id="plannerShiftsRow" class="chips-scroll" style="margin-bottom:10px;"></div>
+
+  <div style="display:flex;gap:8px;margin-bottom:12px;">
+    <button class="btn btn-primary" style="flex:1.1;padding:10px 8px;font-size:12px;min-height:44px;" onclick="openTaskFromRecipeModal()">Da Ricetta</button>
+    <button class="btn btn-surface" style="flex:1.1;padding:10px 8px;font-size:12px;min-height:44px;" onclick="openTaskEditorModal(null)">+ Attività</button>
+    <button class="btn btn-tint" style="flex:0.95;padding:10px 8px;font-size:12px;min-height:44px;" onclick="openPlannerShoppingModal()">Fabbisogno</button>
+  </div>
+
+  <div id="plannerTasksList"></div>
+</div>
+
+<!-- TAB 2: RICETTE (INTERFACCIA ESSENZIALE IMMEDIATA) -->
+<div id="screenRecipes" class="screen">
+  <div class="top-header" style="align-items:center;padding-bottom:6px;">
+    <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+      <h1 class="title-lg" style="margin:0;font-size:24px;">Ricette</h1>
+      <span id="recipesCountBadge" style="background:var(--primary-tint);color:var(--primary);font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:99px;">0</span>
+      <span id="syncStatusDot" class="sync-dot" style="display:none;"></span>
+      <span id="syncStatusLabel" style="display:none;"></span>
+      <span id="headerBrigadeSub" style="display:none;"></span>
+    </div>
+    <div class="icon-btn-group" style="gap:6px;">
+      <button class="circle-btn" id="btnToggleSearch" onclick="toggleSearchBar()" title="Cerca Ricetta" style="width:40px;height:40px;">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
       </button>
-      <button class="circle-btn green-tint" onclick="openSocialWebModal()" title="Importa da Instagram o Sito Web">
-        <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      <button class="circle-btn" onclick="toggleGridView()" id="btnGridToggle" title="Cambia vista Griglia/Lista" style="width:40px;height:40px;">
+        <svg id="iconGridToggle" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
       </button>
-      <button class="circle-btn" onclick="triggerPhotoOcrImport()" title="Scansiona Ricetta da Foto (OCR)">
-        <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
-      </button>
-      <button class="circle-btn" onclick="openTxtImportExportModal()" title="Importa / Esporta .TXT">
-        <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
-      </button>
-      <button class="circle-btn primary" onclick="openRecipeEditor(null)" title="Nuova Ricetta">
-        <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      <button class="circle-btn primary" onclick="openRecipesAddMenuModal()" title="Aggiungi o Importa Ricetta" style="width:42px;height:42px;">
+        <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
       </button>
     </div>
   </div>
 
-  <!-- Quick Stats Strip (4-Col) -->
-  <div class="stats-strip" style="grid-template-columns:repeat(4,1fr);">
-    <div class="stat-mini-card" onclick="onlyQuickPrepWeb=false;selectCategory('TUTTE')">
-      <span class="stat-mini-val" id="statTotalRecipes">0</span>
-      <span class="stat-mini-lbl">Schede</span>
-    </div>
-    <div class="stat-mini-card" onclick="selectCategory('PREFERITI')">
-      <span class="stat-mini-val" id="statFavRecipes">0</span>
-      <span class="stat-mini-lbl">★ Pref.</span>
-    </div>
-    <div class="stat-mini-card" id="statQuickPrepCard" onclick="toggleQuickPrepWeb()">
-      <span class="stat-mini-val" id="statQuickPrepRecipes">0</span>
-      <span class="stat-mini-lbl">⚡ ≤20m</span>
-    </div>
-    <div class="stat-mini-card" onclick="switchMainTab('PLANNER')">
-      <span class="stat-mini-val" id="statPendingTasks">0</span>
-      <span class="stat-mini-lbl">In Linea</span>
-    </div>
-  </div>
+  <!-- Hidden compatibility placeholders for legacy stats references -->
+  <span id="statTotalRecipes" style="display:none;">0</span>
+  <span id="statFavRecipes" style="display:none;">0</span>
+  <span id="statQuickPrepRecipes" style="display:none;">0</span>
+  <span id="statPendingTasks" style="display:none;">0</span>
+  <span id="recipesCountHeader" style="display:none;"></span>
 
-  <div id="searchWrap" class="search-wrap">
+  <div id="searchWrap" class="search-wrap" style="margin-bottom:6px;">
     <svg class="search-icon-left" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-    <input type="text" id="searchInput" class="search-input" placeholder="Cerca per titolo, ingrediente, partita o nota..." oninput="scheduleRenderRecipes()">
+    <input type="text" id="searchInput" class="search-input" placeholder="Cerca per titolo, ingrediente, partita..." oninput="scheduleRenderRecipes()">
     <button class="search-clear-btn" onclick="clearSearch()">✕</button>
   </div>
 
-  <div class="chips-row-wrap">
+  <div class="chips-row-wrap" style="margin-bottom:8px;">
     <div id="categoryChipsRow" class="chips-scroll"></div>
-    <button class="circle-btn" style="width:38px;height:38px;border-radius:12px;" onclick="openCategoryOrderModal()" title="Ordina Categorie">
-      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
-    </button>
-  </div>
-
-  <div class="subheader-row">
-    <div>
-      <h2 class="subheader-title" id="recipesCountHeader">Tutte le ricette (0)</h2>
-      <p class="subheader-hint">Tocca una scheda per aprirla • ★ per i preferiti</p>
-    </div>
-    <div style="display:flex;align-items:center;gap:8px;">
-      <button class="circle-btn" style="width:38px;height:38px;border-radius:12px;" onclick="toggleGridView()" id="btnGridToggle" title="Cambia vista Griglia/Lista">
-        <svg id="iconGridToggle" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-      </button>
-      <select id="sortSelect" class="pill-control" onchange="renderRecipes()" style="outline:none;">
-        <option value="RECENTI">Più Recenti</option>
-        <option value="NOME_AZ">Ordine A-Z</option>
-        <option value="TEMPO_PREP">Tempo Prep.</option>
-        <option value="PORZIONI">Porzioni</option>
-      </select>
-    </div>
+    <select id="sortSelect" class="pill-control" onchange="renderRecipes()" style="outline:none;max-width:108px;font-size:11.5px;">
+      <option value="RECENTI">Recenti</option>
+      <option value="NOME_AZ">A-Z</option>
+      <option value="TEMPO_PREP">Tempo</option>
+      <option value="PORZIONI">Porzioni</option>
+    </select>
   </div>
 
   <div id="recipesContainer" class="recipes-list"></div>
@@ -718,44 +955,48 @@
   </div>
 </div>
 
-<!-- TAB 2: PIANO & TO-DO LIST -->
-<div id="screenPlanner" class="screen">
-  <div class="top-header">
-    <div>
-      <h1 class="title-lg">To-Do Linea</h1>
-      <p class="subtitle-sm">Mise en place, produzione ricette e turni di brigata</p>
-    </div>
-    <div style="display:flex;gap:8px;">
-      <button class="btn btn-tint" onclick="exportWeeklyPlanTxt()">📤 Esporta .TXT</button>
-    </div>
-  </div>
 
-  <div class="progress-card">
-    <div style="display:flex;justify-content:space-between;align-items:center;">
-      <span id="plannerProgressTitle" style="font-size:14px;font-weight:800;">Completamento Lunedì</span>
-      <div style="display:flex;align-items:center;gap:8px;">
-        <button id="btnClearDoneTasks" class="btn btn-surface" style="display:none;padding:4px 9px;font-size:11px;color:var(--primary);border-color:var(--primary);" onclick="clearCompletedTasksNow()">🧹 Pulisci Svolti</button>
-        <span id="plannerProgressCount" style="font-size:13px;font-weight:800;color:var(--primary);">0 / 0 svolti</span>
-      </div>
+<!-- TAB 3: LISTA SPESA -->
+<div id="screenShopping" class="screen">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+    <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+      <h1 style="margin:0;font-size:24px;font-weight:800;letter-spacing:-0.5px;">Lista Spesa</h1>
+      <span id="shopPendingBadge" style="background:var(--primary-tint);color:var(--primary);font-family:var(--font-mono);font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px;">0</span>
     </div>
-    <div class="progress-bar-bg">
-      <div id="plannerProgressBar" class="progress-bar-fill" style="width:0%;"></div>
+    <div style="display:flex;align-items:center;gap:4px;">
+      <button class="circle-btn" style="width:40px;height:40px;" onclick="shareShoppingListWeb()" title="Condividi Lista Spesa">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      </button>
+      <button class="circle-btn" style="width:40px;height:40px;" onclick="openShoppingMenuModal()" title="Azioni Lista Spesa">⋮</button>
     </div>
   </div>
 
-  <div id="plannerDaysRow" style="display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px;"></div>
-  <div id="plannerShiftsRow" class="chips-scroll" style="margin-bottom:14px;"></div>
-
-  <div style="display:flex;gap:8px;margin-bottom:14px;">
-    <button class="btn btn-primary" style="flex:1.1;padding:11px 8px;font-size:12px;" onclick="openTaskFromRecipeModal()">📖 + Da Ricetta</button>
-    <button class="btn btn-surface" style="flex:1.1;padding:11px 8px;font-size:12px;" onclick="openTaskEditorModal(null)">➕ + Attività</button>
-    <button class="btn btn-tint" style="flex:0.95;padding:11px 8px;font-size:12px;" onclick="openPlannerShoppingModal()">🛒 Fabbisogno</button>
+  <div id="shopProgressWrap" style="display:none;margin-bottom:6px;">
+    <div style="display:flex;justify-content:space-between;font-size:11.5px;">
+      <span id="shopProgressLabel" style="color:var(--text-sec);font-weight:600;">0 da comprare</span>
+      <span id="shopProgressCount" style="color:var(--text-muted);font-family:var(--font-mono);font-weight:700;">0/0 presi</span>
+    </div>
+    <div class="shop-progress-track"><div id="shopProgressFill" class="shop-progress-fill" style="width:0%;"></div></div>
   </div>
 
-  <div id="plannerTasksList"></div>
+  <div class="shop-quick-card">
+    <div style="display:flex;gap:8px;align-items:center;">
+      <input id="shopQuickName" type="text" class="text-input" placeholder="Aggiungi prodotto..." style="flex:1;min-width:0;" onkeydown="if(event.key==='Enter')addShoppingItemQuick()">
+      <input id="shopQuickQty" type="text" class="text-input" placeholder="Q.tà" style="width:76px;flex-shrink:0;" onkeydown="if(event.key==='Enter')addShoppingItemQuick()">
+      <button class="btn btn-primary" style="width:46px;height:46px;padding:0;border-radius:14px;font-size:22px;flex-shrink:0;" onclick="addShoppingItemQuick()" title="Aggiungi">+</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;">
+      <button type="button" id="shopQuickCatBtn" class="shop-chip" onclick="toggleShopQuickCatStrip()">Reparto: Ortofrutta</button>
+      <button type="button" class="shop-chip tint" onclick="openShoppingImportRecipeModal()">+ Da ricetta</button>
+    </div>
+    <div id="shopQuickCatStrip" style="display:none;gap:6px;overflow-x:auto;padding-top:8px;"></div>
+  </div>
+
+  <div id="shopFilterRow" style="display:flex;gap:8px;overflow-x:auto;padding:4px 0 6px;"></div>
+  <div id="shopListContainer" style="padding-bottom:96px;"></div>
 </div>
 
-<!-- TAB 3: IMPOSTAZIONI & STRUMENTI -->
+<!-- TAB 4: IMPOSTAZIONI & STRUMENTI -->
 <div id="screenServerTools" class="screen">
   <div style="display:flex;gap:8px;margin-bottom:18px;">
     <button id="subTabBtn2" class="btn btn-tint" style="flex:1;padding:11px 6px;font-size:12px;" onclick="switchServerSubTab(2)">⚙️ Impostazioni</button>
@@ -1041,20 +1282,21 @@
   </div>
 </div>
 
-<button class="blue-fab" onclick="openTimerSheet()" title="Timer & Utilità di Linea">
-  <svg width="24" height="24" fill="none" stroke="#000" stroke-width="2.4" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>
-</button>
-
 <nav class="bottom-nav">
   <div class="bottom-nav-inner">
-    <div id="navTabRecipes" class="nav-item active" onclick="switchMainTab('RECIPES')">
-      <svg fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-      <span>Ricette</span>
-    </div>
-    <div id="navTabPlanner" class="nav-item" onclick="switchMainTab('PLANNER')">
+    <div id="navTabPlanner" class="nav-item active" onclick="switchMainTab('PLANNER')">
       <svg fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-      <span>To-Do Linea</span>
+      <span>To do list</span>
       <span id="navPlannerBadge" class="nav-badge" style="display:none;">0</span>
+    </div>
+    <div id="navTabRecipes" class="nav-item" onclick="switchMainTab('RECIPES')">
+      <svg fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      <span>Ricettario</span>
+    </div>
+    <div id="navTabShopping" class="nav-item" onclick="switchMainTab('SHOPPING')">
+      <svg fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+      <span>Lista spesa</span>
+      <span id="navShoppingBadge" class="nav-badge" style="display:none;">0</span>
     </div>
     <div id="navTabServer" class="nav-item" onclick="switchMainTab('SERVER_TOOLS')">
       <svg fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
@@ -1062,6 +1304,136 @@
     </div>
   </div>
 </nav>
+
+<!-- SHOPPING LIST MODALS -->
+<div id="shoppingMenuModal" class="modal-backdrop" onclick="if(event.target===this)closeShoppingMenuModal()">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 style="margin:0;font-size:18px;font-weight:800;">Azioni Lista Spesa</h3>
+      <button class="circle-btn" style="width:36px;height:36px;" onclick="closeShoppingMenuModal()">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button class="btn btn-primary" style="justify-content:flex-start;padding:13px 14px;" onclick="closeShoppingMenuModal();openShoppingImportRecipeModal()">📖 Importa da Ricetta</button>
+      <button class="btn btn-surface" style="justify-content:flex-start;padding:13px 14px;" onclick="closeShoppingMenuModal();importShoppingFromPlanner(true)">📅 Importa dal To do list (in sospeso)</button>
+      <button class="btn btn-surface" style="justify-content:flex-start;padding:13px 14px;" onclick="closeShoppingMenuModal();clearCheckedShoppingItems()">🧹 Rimuovi articoli presi</button>
+      <button class="btn btn-danger" style="justify-content:flex-start;padding:13px 14px;" onclick="closeShoppingMenuModal();clearAllShoppingItems()">🗑️ Svuota tutta la lista</button>
+    </div>
+  </div>
+</div>
+
+<div id="shoppingEditModal" class="modal-backdrop" onclick="if(event.target===this)closeShoppingEditModal()">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 style="margin:0;font-size:18px;font-weight:800;">Modifica articolo</h3>
+      <button class="circle-btn" style="width:36px;height:36px;" onclick="closeShoppingEditModal()">✕</button>
+    </div>
+    <label style="font-size:11px;font-weight:800;color:var(--text-sec);">PRODOTTO</label>
+    <input id="shopEditName" type="text" class="text-input" style="margin:4px 0 10px;">
+    <label style="font-size:11px;font-weight:800;color:var(--text-sec);">QUANTITÀ</label>
+    <input id="shopEditQty" type="text" class="text-input" placeholder="es. 2 kg, 4 pz" style="margin:4px 0 10px;">
+    <label style="font-size:11px;font-weight:800;color:var(--text-sec);">NOTE / MARCA</label>
+    <input id="shopEditNote" type="text" class="text-input" style="margin:4px 0 12px;">
+    <label style="font-size:11px;font-weight:800;color:var(--text-sec);">REPARTO</label>
+    <div id="shopEditCatRow" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 16px;"></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-surface" style="flex:1;" onclick="closeShoppingEditModal()">Annulla</button>
+      <button class="btn btn-primary" style="flex:1;" onclick="saveShoppingEdit()">Salva</button>
+    </div>
+  </div>
+</div>
+
+<div id="shoppingImportRecipeModal" class="modal-backdrop" onclick="if(event.target===this)closeShoppingImportRecipeModal()">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 style="margin:0;font-size:18px;font-weight:800;">🛒 Importa da Ricetta</h3>
+      <button class="circle-btn" style="width:36px;height:36px;" onclick="closeShoppingImportRecipeModal()">✕</button>
+    </div>
+    <div id="shopImportRecipeList" style="max-height:240px;overflow-y:auto;margin-bottom:12px;"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <span style="font-size:13px;font-weight:700;color:var(--text-sec);">Porzioni</span>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="circle-btn" style="width:40px;height:40px;" onclick="adjustShopImportServings(-1)">−</button>
+        <span id="shopImportServings" style="font-family:var(--font-mono);font-size:16px;font-weight:800;color:var(--primary);min-width:26px;text-align:center;">4</span>
+        <button class="circle-btn" style="width:40px;height:40px;" onclick="adjustShopImportServings(1)">+</button>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;padding:13px;" onclick="confirmImportShoppingFromRecipe()">Aggiungi ingredienti</button>
+  </div>
+</div>
+
+<!-- UNIFIED RECIPES '+' MENU MODAL -->
+<div id="recipesAddMenuModal" class="modal-backdrop" onclick="if(event.target===this)closeRecipesAddMenuModal()">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 style="margin:0;font-size:18px;font-weight:800;">Aggiungi o Importa Ricetta</h3>
+      <button class="circle-btn" style="width:34px;height:34px;" onclick="closeRecipesAddMenuModal()">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button class="btn btn-primary" style="justify-content:flex-start;padding:13px;" onclick="closeRecipesAddMenuModal();openRecipeEditor(null)">＋ Nuova Ricetta</button>
+      <button class="btn btn-tint" style="justify-content:flex-start;padding:13px;" onclick="closeRecipesAddMenuModal();triggerPhotoOcrImport()">📷 Scansione Foto / OCR AI</button>
+      <button class="btn btn-surface" style="justify-content:flex-start;padding:13px;" onclick="closeRecipesAddMenuModal();openSocialWebModal()">🔗 Importa da Link Web / Social</button>
+      <button class="btn btn-surface" style="justify-content:flex-start;padding:13px;" onclick="closeRecipesAddMenuModal();openTxtImportExportModal()">📄 Importa / Esporta .TXT</button>
+      <button class="btn btn-surface" style="justify-content:flex-start;padding:13px;" onclick="closeRecipesAddMenuModal();openCategoryOrderModal()">⚙️ Riordina Categorie</button>
+    </div>
+  </div>
+</div>
+
+<!-- DAY EVENT MODAL -->
+<div id="dayEventModal" class="modal-backdrop" onclick="if(event.target===this)closeDayEventModal()">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <h3 style="margin:0;font-size:18px;font-weight:800;">Evento del Giorno</h3>
+      <button class="circle-btn" style="width:34px;height:34px;" onclick="closeDayEventModal()">✕</button>
+    </div>
+    <div id="dayEventDateLabel" style="font-size:12px;color:var(--primary);font-weight:700;margin-bottom:10px;"></div>
+    <input type="text" id="dayEventInput" class="text-input" placeholder="Es. Banchetto 40 coperti, chiusura, consegna...">
+    <div style="display:flex;gap:8px;margin-top:14px;">
+      <button id="btnRemoveDayEvent" class="btn btn-danger" style="display:none;flex:1;" onclick="saveDayEvent(true)">Rimuovi</button>
+      <button class="btn btn-surface" style="flex:1;" onclick="closeDayEventModal()">Annulla</button>
+      <button class="btn btn-primary" style="flex:1.2;" onclick="saveDayEvent(false)">Salva</button>
+    </div>
+  </div>
+</div>
+
+<!-- NEW / RENAME NAMED TIMER MODAL -->
+<div id="namedTimerModal" class="modal-backdrop" onclick="if(event.target===this)closeNamedTimerModal()">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 id="namedTimerModalTitle" style="margin:0;font-size:18px;font-weight:800;">Nuovo Timer</h3>
+      <button class="circle-btn" style="width:34px;height:34px;" onclick="closeNamedTimerModal()">✕</button>
+    </div>
+    <label class="field-label">Nome Timer</label>
+    <input type="text" id="ntLabelInput" class="text-input" placeholder="Es. Forno, Pasta, Lievitazione">
+    <div id="ntMinutesWrap">
+      <label class="field-label">Minuti</label>
+      <input type="number" id="ntMinutesInput" class="text-input" value="10" min="1" max="720">
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;">
+      <button class="btn btn-surface" style="flex:1;" onclick="closeNamedTimerModal()">Annulla</button>
+      <button class="btn btn-primary" style="flex:1.3;" onclick="submitNamedTimerModal()">Avvia</button>
+    </div>
+  </div>
+</div>
+
+<!-- CUSTOMIZE QUICK-MINUTE TIMER PRESETS MODAL -->
+<div id="timerPresetsModal" class="modal-backdrop" onclick="if(event.target===this)closeTimerPresetsModal()">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 style="margin:0;font-size:18px;font-weight:800;">Tasti Veloci Minutaggio</h3>
+      <button class="circle-btn" style="width:34px;height:34px;" onclick="closeTimerPresetsModal()">✕</button>
+    </div>
+    <div id="timerPresetsEditorList" style="max-height:220px;overflow-y:auto;margin-bottom:12px;"></div>
+    <label class="field-label" id="presetFormTitle">Aggiungi Tasto Veloce</label>
+    <div style="display:flex;gap:8px;">
+      <input type="text" id="tpLabelInput" class="text-input" placeholder="Nome (es. Pasta)" style="flex:1.4;">
+      <input type="number" id="tpMinutesInput" class="text-input" placeholder="Min" min="1" max="720" style="flex:0.8;">
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px;">
+      <button class="btn btn-surface" style="flex:1;" onclick="resetTimerPresetsWeb()">Predefiniti</button>
+      <button id="tpSubmitBtn" class="btn btn-primary" style="flex:1.3;" onclick="submitTimerPresetWeb()">Aggiungi</button>
+    </div>
+  </div>
+</div>
 
 <!-- MODALS -->
 <div id="recipeContextModal" class="modal-backdrop" onclick="if(event.target===this)closeRecipeContextModal()">
@@ -1329,7 +1701,11 @@
     <label class="field-label">Titolo / Descrizione *</label>
     <textarea id="tmTitle" class="text-area" rows="2" placeholder="es. Preparare 30 porzioni di Risotto..."></textarea>
 
-    <div style="display:flex;gap:8px;">
+    <label class="field-label">Ripeti nei giorni (clicca i giorni desiderati)</label>
+    <div id="tmRepeatDaysRow" class="repeat-days-row"></div>
+    <div id="tmRepeatHint" style="font-size:11px;color:var(--text-muted);margin-top:4px;">Solo data selezionata</div>
+
+    <div style="display:flex;gap:8px;margin-top:6px;">
       <div style="flex:1;">
         <label class="field-label">Partita di Cucina</label>
         <select id="tmStation" class="select-input">
@@ -1342,7 +1718,7 @@
         </select>
       </div>
       <div style="flex:1;">
-        <label class="field-label">Giorno</label>
+        <label class="field-label">Giorno base</label>
         <select id="tmDay" class="select-input">
           <option value="LUN">Lunedì</option>
           <option value="MAR">Martedì</option>
@@ -1419,6 +1795,8 @@
         </select>
       </div>
     </div>
+    <label class="field-label">Ripeti nei giorni (opzionale)</label>
+    <div id="tfrRepeatDaysRow" class="repeat-days-row" style="margin-bottom:6px;"></div>
     <label class="field-label">Turno di Linea</label>
     <select id="tfrShift" class="select-input">
       <option value="MISE_EN_PLACE">Mise en Place (Mattina)</option>
@@ -1860,7 +2238,60 @@
   let edImageBase64 = "";
   let edRemoveImage = false;
 
-  let selectedPlannerDay = (['DOM', 'LUN', 'MAR', 'MER', 'GIO', 'VEN', 'SAB'][new Date().getDay()]) || "LUN";
+  function getTodayIso() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function isoToDate(iso) {
+    const parts = (iso || getTodayIso()).split('-').map(n => parseInt(n, 10));
+    return new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+  }
+  function dateToIso(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function isoToDayKey(iso) {
+    return (['DOM', 'LUN', 'MAR', 'MER', 'GIO', 'VEN', 'SAB'][isoToDate(iso).getDay()]) || 'LUN';
+  }
+  const DEFAULT_TIMER_PRESETS = [
+    { id: 'p-3', label: '3m', minutes: 3 },
+    { id: 'p-5', label: '5m', minutes: 5 },
+    { id: 'p-10', label: '10m', minutes: 10 },
+    { id: 'p-15', label: '15m', minutes: 15 },
+    { id: 'p-25', label: '25m', minutes: 25 },
+    { id: 'p-45', label: '45m', minutes: 45 }
+  ];
+  let selectedPlannerDateIso = getTodayIso();
+  let selectedPlannerDay = isoToDayKey(selectedPlannerDateIso);
+  let selectedPlannerScope = 'GIORNO'; // GIORNO | SETTIMANA | MESE
+  let plannerMonthExpanded = false;
+  let plannerDisplayYear = new Date().getFullYear();
+  let plannerDisplayMonth = new Date().getMonth();
+  let calendarDaysMap = {};
+  let shoppingItems = [];
+  const SHOPPING_CATEGORIES = [
+    { key: 'Ortofrutta', short: 'Ortofrutta' },
+    { key: 'Latticini & Uova', short: 'Latticini' },
+    { key: 'Carni & Pesce', short: 'Carni/Pesce' },
+    { key: 'Dispensa & Farine', short: 'Dispensa' },
+    { key: 'Oli & Bevande', short: 'Oli/Bevande' },
+    { key: 'Surgelati', short: 'Surgelati' },
+    { key: 'Pulizia & Monouso', short: 'Pulizia' },
+    { key: 'Altro', short: 'Altro' }
+  ];
+  let shopQuickCategory = 'Ortofrutta';
+  let shopFilterStatus = 'TUTTE'; // TUTTE | DA_COMPRARE | PRESI
+  let shopFilterCategory = null;
+  let editingShoppingId = null;
+  let shopEditCategory = 'Altro';
+  let shopImportRecipeId = null;
+  let shopImportServings = 4;
+  let namedTimers = [];
+  let timerPresets = DEFAULT_TIMER_PRESETS.slice();
+  let editingNamedTimerId = null;
+  let editingPresetId = null;
+  let multiTimerLoopId = null;
+  let tmRepeatDays = [];
+  let tfrRepeatDays = [];
   let selectedPlannerShift = "TUTTI";
   let editingTaskId = null;
 
@@ -2151,6 +2582,34 @@
       }
       if (tCache) allTasks = JSON.parse(tCache);
       if (sCache) appSettings = Object.assign(appSettings, JSON.parse(sCache));
+      const calCache = localStorage.getItem('cibus_calendar_days_v1');
+      if (calCache) calendarDaysMap = JSON.parse(calCache) || {};
+      const tpCache = localStorage.getItem('cibus_timer_presets_v1');
+      if (tpCache) {
+        const parsedTp = JSON.parse(tpCache);
+        if (Array.isArray(parsedTp) && parsedTp.length > 0) timerPresets = parsedTp;
+      }
+      const shopCache = localStorage.getItem('cibus_shopping_list_v1');
+      if (shopCache) {
+        const parsedShop = JSON.parse(shopCache);
+        if (Array.isArray(parsedShop)) shoppingItems = parsedShop;
+      }
+      const ntCache = localStorage.getItem('cibus_named_timers_v1');
+      if (ntCache) {
+        const now = Date.now();
+        namedTimers = (JSON.parse(ntCache) || []).map(t => {
+          if (t.isRunning && t.endEpochMs > 0) {
+            const rem = Math.max(0, Math.ceil((t.endEpochMs - now) / 1000));
+            return Object.assign({}, t, {
+              remainingSeconds: rem,
+              isRunning: rem > 0,
+              isFinished: rem === 0,
+              endEpochMs: rem > 0 ? t.endEpochMs : 0
+            });
+          }
+          return t;
+        });
+      }
     } catch (e) {}
   }
 
@@ -2159,6 +2618,10 @@
       localStorage.setItem('cibus_recipes_v2', JSON.stringify(allRecipes));
       localStorage.setItem('cibus_tasks_v2', JSON.stringify(allTasks));
       localStorage.setItem('cibus_settings_v2', JSON.stringify(appSettings));
+      localStorage.setItem('cibus_calendar_days_v1', JSON.stringify(calendarDaysMap));
+      localStorage.setItem('cibus_timer_presets_v1', JSON.stringify(timerPresets));
+      localStorage.setItem('cibus_named_timers_v1', JSON.stringify(namedTimers));
+      localStorage.setItem('cibus_shopping_list_v1', JSON.stringify(shoppingItems));
     } catch (e) {}
   }
 
@@ -2181,6 +2644,12 @@
       isStaticHostMode = false;
       allRecipes = data.recipes || [];
       allTasks = data.tasks || [];
+      if (data.calendarDays && typeof data.calendarDays === 'object') {
+        calendarDaysMap = Object.assign({}, data.calendarDays);
+      }
+      if (Array.isArray(data.shoppingItems)) {
+        shoppingItems = data.shoppingItems;
+      }
       if (data.settings) {
         const incomingOrder = Array.isArray(data.settings.categoryOrder) && data.settings.categoryOrder.length > 0
           ? data.settings.categoryOrder.map(normalizeCategoryKey)
@@ -2237,30 +2706,44 @@
     document.getElementById('profChefName').value = appSettings.chefName;
     document.getElementById('profShowEsp32').checked = !!appSettings.showEsp32Option;
 
-    // Update Quick Stats Strip
-    document.getElementById('statTotalRecipes').innerText = allRecipes.length;
-    document.getElementById('statFavRecipes').innerText = allRecipes.filter(r => r.isFavorite).length;
+    // Update count badge on Recipes screen
+    const rBadge = document.getElementById('recipesCountBadge');
+    if (rBadge) rBadge.innerText = allRecipes.length;
+    const stTot = document.getElementById('statTotalRecipes');
+    if (stTot) stTot.innerText = allRecipes.length;
+    const stFav = document.getElementById('statFavRecipes');
+    if (stFav) stFav.innerText = allRecipes.filter(r => r.isFavorite).length;
     const quickCount = allRecipes.filter(r => (r.prepTime || 0) <= 20).length;
     const quickEl = document.getElementById('statQuickPrepRecipes');
     if (quickEl) quickEl.innerText = quickCount;
-    const quickCard = document.getElementById('statQuickPrepCard');
-    if (quickCard) {
-      quickCard.style.borderColor = onlyQuickPrepWeb ? 'var(--primary)' : 'var(--border)';
-      quickCard.style.background = onlyQuickPrepWeb ? 'var(--primary-tint)' : 'var(--card)';
-    }
     const pendingTasks = allTasks.filter(t => !t.completed).length;
-    document.getElementById('statPendingTasks').innerText = pendingTasks;
+    const stPend = document.getElementById('statPendingTasks');
+    if (stPend) stPend.innerText = pendingTasks;
     const navBadge = document.getElementById('navPlannerBadge');
-    if (pendingTasks > 0) {
-      navBadge.style.display = 'inline-block';
-      navBadge.innerText = pendingTasks;
-    } else {
-      navBadge.style.display = 'none';
+    if (navBadge) {
+      if (pendingTasks > 0) {
+        navBadge.style.display = 'inline-block';
+        navBadge.innerText = pendingTasks;
+      } else {
+        navBadge.style.display = 'none';
+      }
+    }
+
+    const pendingShop = shoppingItems.filter(i => !i.checked).length;
+    const navShopBadge = document.getElementById('navShoppingBadge');
+    if (navShopBadge) {
+      if (pendingShop > 0) {
+        navShopBadge.style.display = 'inline-block';
+        navShopBadge.innerText = pendingShop;
+      } else {
+        navShopBadge.style.display = 'none';
+      }
     }
 
     renderCategoryChips();
     renderRecipes();
     renderPlanner();
+    renderShoppingList();
     renderThemeSelector();
     if (currentDetailRecipeId) {
       const stillExists = allRecipes.find(r => r.id === currentDetailRecipeId);
@@ -2281,6 +2764,10 @@
       document.getElementById('screenPlanner').classList.add('active');
       document.getElementById('navTabPlanner').classList.add('active');
       renderPlanner();
+    } else if (tab === 'SHOPPING') {
+      document.getElementById('screenShopping').classList.add('active');
+      document.getElementById('navTabShopping').classList.add('active');
+      renderShoppingList();
     } else if (tab === 'SERVER_TOOLS') {
       document.getElementById('screenServerTools').classList.add('active');
       document.getElementById('navTabServer').classList.add('active');
@@ -4728,17 +5215,521 @@
     if (res && res.ok) applyStructuredToEditor(res, "📝 Scheda aggiornata dal testo continuo!");
   }
 
-  // TAB 2: PLANNER & EDITABLE TO-DO LIST
-  function renderPlanner() {
-    document.getElementById('plannerDaysRow').innerHTML = DAYS_LIST.map(d => {
-      const cnt = allTasks.filter(t => t.day === d.key).length;
-      const isSel = d.key === selectedPlannerDay;
-      return `
-        <div class="day-tab ${isSel ? 'active' : ''}" onclick="selectedPlannerDay='${d.key}';renderPlanner()">
-          <div style="font-size:12px;font-weight:800;color:${isSel ? 'var(--primary)' : 'var(--text)'};">${d.short}</div>
-          <div style="font-size:10px;color:var(--text-muted);margin-top:2px;">${cnt} comp.</div>
+  // UNIFIED RECIPES '+' MENU
+  function openRecipesAddMenuModal() {
+    document.getElementById('recipesAddMenuModal').classList.add('open');
+  }
+  function closeRecipesAddMenuModal() {
+    document.getElementById('recipesAddMenuModal').classList.remove('open');
+  }
+
+  // TAB 1: PLANNER (SCROLLABLE CALENDAR + INLINE NAMED TIMERS + DAILY/WEEKLY/MONTHLY TO-DO)
+  function taskMatchesDate(t, targetIso, targetDayKey) {
+    if (Array.isArray(t.repeatDays) && t.repeatDays.length > 0) {
+      return t.repeatDays.includes(targetDayKey);
+    }
+    if (t.dateIso && t.dateIso.length === 10) {
+      return t.dateIso === targetIso;
+    }
+    return t.day === targetDayKey;
+  }
+
+  function getWeekIsoSet(iso) {
+    const d = isoToDate(iso);
+    const offsetFromMon = (d.getDay() + 6) % 7;
+    const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - offsetFromMon);
+    const set = new Set();
+    for (let i = 0; i < 7; i++) {
+      set.add(dateToIso(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i)));
+    }
+    return set;
+  }
+
+  function filterTasksForScopeWeb(iso, scope) {
+    const dk = isoToDayKey(iso);
+    if (scope === 'GIORNO') return allTasks.filter(t => taskMatchesDate(t, iso, dk));
+    if (scope === 'SETTIMANA') {
+      const weekSet = getWeekIsoSet(iso);
+      return allTasks.filter(t => {
+        if (Array.isArray(t.repeatDays) && t.repeatDays.length > 0) return true;
+        if (t.dateIso && t.dateIso.length === 10) return weekSet.has(t.dateIso);
+        return true;
+      });
+    }
+    const monthPrefix = iso.slice(0, 7);
+    return allTasks.filter(t =>
+      (Array.isArray(t.repeatDays) && t.repeatDays.length > 0) ||
+      !t.dateIso ||
+      t.dateIso.startsWith(monthPrefix)
+    );
+  }
+
+  function formatItalianMonth(year, monthIdx) {
+    const months = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+    return `${months[monthIdx] || ''} ${year}`;
+  }
+
+  function formatItalianFullDate(iso) {
+    const d = isoToDate(iso);
+    const days = ['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
+    const months = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+    return `${days[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]}`;
+  }
+
+  function selectPlannerDate(iso) {
+    selectedPlannerDateIso = iso;
+    selectedPlannerDay = isoToDayKey(iso);
+    const dt = isoToDate(iso);
+    plannerDisplayYear = dt.getFullYear();
+    plannerDisplayMonth = dt.getMonth();
+    renderPlanner();
+  }
+
+  function setPlannerScope(scope) {
+    selectedPlannerScope = scope;
+    renderPlanner();
+  }
+
+  function togglePlannerMonthGrid() {
+    plannerMonthExpanded = !plannerMonthExpanded;
+    renderPlannerCalendar();
+  }
+
+  function shiftPlannerDisplayMonth(delta) {
+    plannerDisplayMonth += delta;
+    if (plannerDisplayMonth < 0) { plannerDisplayMonth = 11; plannerDisplayYear--; }
+    if (plannerDisplayMonth > 11) { plannerDisplayMonth = 0; plannerDisplayYear++; }
+    renderPlannerCalendar();
+  }
+
+  async function toggleSelectedWorkDay() {
+    const curr = calendarDaysMap[selectedPlannerDateIso] || { dateIso: selectedPlannerDateIso, isWorkDay: true, eventTitle: '' };
+    curr.isWorkDay = !curr.isWorkDay;
+    if (curr.isWorkDay && !curr.eventTitle) delete calendarDaysMap[selectedPlannerDateIso];
+    else calendarDaysMap[selectedPlannerDateIso] = curr;
+    saveCachedState();
+    if (!isStaticHostMode) {
+      postFormAction({ type: 'toggle_work_day', dateIso: selectedPlannerDateIso }).catch(() => {});
+    }
+    renderPlannerCalendar();
+    showToast(curr.isWorkDay ? 'Giornata segnata come Lavoro' : 'Giornata segnata come Riposo');
+  }
+
+  function openDayEventModal() {
+    const curr = calendarDaysMap[selectedPlannerDateIso] || { isWorkDay: true, eventTitle: '' };
+    document.getElementById('dayEventDateLabel').innerText = formatItalianFullDate(selectedPlannerDateIso);
+    document.getElementById('dayEventInput').value = curr.eventTitle || '';
+    document.getElementById('btnRemoveDayEvent').style.display = curr.eventTitle ? 'inline-flex' : 'none';
+    document.getElementById('dayEventModal').classList.add('open');
+  }
+  function closeDayEventModal() {
+    document.getElementById('dayEventModal').classList.remove('open');
+  }
+  async function saveDayEvent(remove) {
+    const title = remove ? '' : document.getElementById('dayEventInput').value.trim();
+    const curr = calendarDaysMap[selectedPlannerDateIso] || { dateIso: selectedPlannerDateIso, isWorkDay: true, eventTitle: '' };
+    curr.eventTitle = title;
+    if (curr.isWorkDay && !curr.eventTitle) delete calendarDaysMap[selectedPlannerDateIso];
+    else calendarDaysMap[selectedPlannerDateIso] = curr;
+    saveCachedState();
+    if (!isStaticHostMode) {
+      postFormAction({ type: 'set_day_event', dateIso: selectedPlannerDateIso, eventTitle: title }).catch(() => {});
+    }
+    closeDayEventModal();
+    renderPlannerCalendar();
+    showToast(title ? 'Evento salvato' : 'Evento rimosso');
+  }
+
+  function renderPlannerCalendar() {
+    const todayIso = getTodayIso();
+    const lbl = document.getElementById('plannerMonthLabel');
+    if (lbl) lbl.innerText = formatItalianMonth(plannerDisplayYear, plannerDisplayMonth);
+    const arrow = document.getElementById('plannerMonthArrow');
+    if (arrow) arrow.innerText = plannerMonthExpanded ? '▲' : '▼';
+    const todayBtn = document.getElementById('plannerTodayBtn');
+    if (todayBtn) todayBtn.style.display = (selectedPlannerDateIso !== todayIso) ? 'inline-flex' : 'none';
+
+    const stripEl = document.getElementById('plannerScrollStrip');
+    if (stripEl) {
+      const todayDate = isoToDate(todayIso);
+      const selDate = isoToDate(selectedPlannerDateIso);
+      const diffDays = Math.abs(Math.round((selDate - todayDate) / 86400000));
+      const baseDate = diffDays > 14 ? new Date(selDate.getFullYear(), selDate.getMonth(), selDate.getDate() - 12) : new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate() - 8);
+      let html = '';
+      for (let i = 0; i < 36; i++) {
+        const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + i);
+        const iso = dateToIso(d);
+        const dk = isoToDayKey(iso);
+        const dayMeta = DAYS_LIST.find(x => x.key === dk) || DAYS_LIST[0];
+        const entry = calendarDaysMap[iso];
+        const isWork = entry ? entry.isWorkDay !== false : true;
+        const hasEvent = entry && entry.eventTitle;
+        const isSel = iso === selectedPlannerDateIso;
+        const isToday = iso === todayIso;
+        const cnt = allTasks.filter(t => taskMatchesDate(t, iso, dk)).length;
+        html += `<div class="cal-slot ${isSel ? 'selected' : ''} ${isToday ? 'today' : ''} ${!isWork ? 'rest' : ''} ${hasEvent ? 'has-event' : ''}" onclick="selectPlannerDate('${iso}')">
+          <span style="font-size:9.5px;font-weight:700;opacity:0.85;">${dayMeta.short}</span>
+          <span style="font-size:14.5px;font-weight:800;">${d.getDate()}</span>
+          <div class="cal-dots">
+            ${(cnt > 0 || !isWork) ? `<span class="cal-dot" style="background:${isSel ? '#04120C' : (!isWork ? '#64748B' : 'var(--primary)')};"></span>` : ''}
+            ${hasEvent ? `<span class="cal-dot" style="background:${isSel ? '#04120C' : '#F59E0B'};"></span>` : ''}
+          </div>
         </div>`;
+      }
+      stripEl.innerHTML = html;
+      const selSlot = stripEl.querySelector('.cal-slot.selected');
+      if (selSlot && typeof selSlot.scrollIntoView === 'function') {
+        selSlot.scrollIntoView({ inline: 'center', behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    const wrap = document.getElementById('plannerMonthGridWrap');
+    if (wrap) {
+      wrap.style.display = plannerMonthExpanded ? 'block' : 'none';
+      if (plannerMonthExpanded) {
+        document.getElementById('plannerGridMonthTitle').innerText = formatItalianMonth(plannerDisplayYear, plannerDisplayMonth);
+        const first = new Date(plannerDisplayYear, plannerDisplayMonth, 1);
+        const leading = (first.getDay() + 6) % 7;
+        const start = new Date(plannerDisplayYear, plannerDisplayMonth, 1 - leading);
+        let gridHtml = '';
+        for (let i = 0; i < 42; i++) {
+          const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+          const iso = dateToIso(d);
+          const entry = calendarDaysMap[iso];
+          const isWork = entry ? entry.isWorkDay !== false : true;
+          const hasEvent = entry && entry.eventTitle;
+          const isSel = iso === selectedPlannerDateIso;
+          const isToday = iso === todayIso;
+          const inMonth = d.getMonth() === plannerDisplayMonth;
+          gridHtml += `<div class="cal-month-cell ${inMonth ? '' : 'other-month'} ${isSel ? 'selected' : ''} ${isToday ? 'today' : ''} ${!isWork && inMonth ? 'rest' : ''}" onclick="selectPlannerDate('${iso}')">
+            <span>${d.getDate()}</span>
+            <div class="cal-dots">
+              ${!isWork && inMonth ? `<span class="cal-dot" style="width:4px;height:4px;background:${isSel ? '#04120C' : '#64748B'};"></span>` : ''}
+              ${hasEvent ? `<span class="cal-dot" style="width:4px;height:4px;background:${isSel ? '#04120C' : '#F59E0B'};"></span>` : ''}
+            </div>
+          </div>`;
+        }
+        document.getElementById('plannerMonthGrid').innerHTML = gridHtml;
+      }
+    }
+
+    const selEntry = calendarDaysMap[selectedPlannerDateIso] || { isWorkDay: true, eventTitle: '' };
+    document.getElementById('plannerSelectedDateFull').innerText = formatItalianFullDate(selectedPlannerDateIso);
+    const evSub = document.getElementById('plannerSelectedEventSub');
+    if (selEntry.eventTitle) {
+      evSub.style.display = 'block';
+      evSub.innerText = `Evento: ${selEntry.eventTitle}`;
+    } else {
+      evSub.style.display = 'none';
+    }
+    const workBtn = document.getElementById('btnToggleWorkDay');
+    workBtn.innerText = selEntry.isWorkDay !== false ? 'Lavoro' : 'Riposo';
+    workBtn.className = selEntry.isWorkDay !== false ? 'btn btn-tint' : 'btn btn-surface';
+    const evBtn = document.getElementById('btnEditDayEvent');
+    evBtn.innerText = selEntry.eventTitle ? 'Mod. Ev.' : 'Evento';
+
+    ['GIORNO', 'SETTIMANA', 'MESE'].forEach(sc => {
+      const b = document.getElementById('scopeBtn' + sc);
+      if (b) b.className = 'scope-btn' + (selectedPlannerScope === sc ? ' active' : '');
+    });
+  }
+
+  // INLINE NAMED TIMERS & CUSTOMIZABLE PRESETS
+  function formatClockSec(sec) {
+    const safe = Math.max(0, Math.floor(sec));
+    const h = Math.floor(safe / 3600);
+    const m = Math.floor((safe % 3600) / 60);
+    const s = safe % 60;
+    return h > 0
+      ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+      : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function ensureMultiTimerLoop() {
+    const anyRun = namedTimers.some(t => t.isRunning);
+    if (!anyRun) {
+      if (multiTimerLoopId) { clearInterval(multiTimerLoopId); multiTimerLoopId = null; }
+      return;
+    }
+    if (multiTimerLoopId) return;
+    multiTimerLoopId = setInterval(() => {
+      const now = Date.now();
+      let changed = false;
+      let expiredTitle = null;
+      namedTimers = namedTimers.map(t => {
+        if (!t.isRunning) return t;
+        const rem = t.endEpochMs > 0 ? Math.max(0, Math.ceil((t.endEpochMs - now) / 1000)) : Math.max(0, t.remainingSeconds - 1);
+        if (rem !== t.remainingSeconds) changed = true;
+        if (rem === 0) {
+          changed = true;
+          expiredTitle = t.label;
+          return Object.assign({}, t, { remainingSeconds: 0, isRunning: false, isFinished: true, endEpochMs: 0 });
+        }
+        return Object.assign({}, t, { remainingSeconds: rem });
+      });
+      if (changed) {
+        saveCachedState();
+        renderInlineTimers();
+      }
+      if (expiredTitle) {
+        playTimerBeep();
+        showToast(`Tempo scaduto: ${expiredTitle}!`, '⏰');
+      }
+      if (!namedTimers.some(t => t.isRunning)) {
+        clearInterval(multiTimerLoopId);
+        multiTimerLoopId = null;
+      }
+    }, 500);
+  }
+
+  function addNamedTimer(label, minutes, autoStart = true) {
+    const safeMins = Math.max(1, Math.min(720, parseInt(minutes, 10) || 10));
+    const totalSec = safeMins * 60;
+    const item = {
+      id: 'nt-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+      label: (label || '').trim() || `Timer ${safeMins}m`,
+      totalSeconds: totalSec,
+      remainingSeconds: totalSec,
+      isRunning: autoStart,
+      isFinished: false,
+      endEpochMs: autoStart ? Date.now() + totalSec * 1000 : 0
+    };
+    namedTimers.unshift(item);
+    saveCachedState();
+    ensureMultiTimerLoop();
+    renderInlineTimers();
+  }
+
+  function toggleNamedTimer(id) {
+    const now = Date.now();
+    namedTimers = namedTimers.map(t => {
+      if (t.id !== id) return t;
+      if (t.isRunning) return Object.assign({}, t, { isRunning: false, endEpochMs: 0 });
+      const rem = t.remainingSeconds > 0 ? t.remainingSeconds : t.totalSeconds;
+      return Object.assign({}, t, { remainingSeconds: rem, isRunning: true, isFinished: false, endEpochMs: now + rem * 1000 });
+    });
+    saveCachedState();
+    ensureMultiTimerLoop();
+    renderInlineTimers();
+  }
+
+  function adjustNamedTimer(id, deltaSec) {
+    const now = Date.now();
+    namedTimers = namedTimers.map(t => {
+      if (t.id !== id) return t;
+      const newRem = Math.max(0, t.remainingSeconds + deltaSec);
+      const newTot = Math.max(1, Math.max(t.totalSeconds, newRem));
+      const run = t.isRunning && newRem > 0;
+      return Object.assign({}, t, {
+        totalSeconds: newTot,
+        remainingSeconds: newRem,
+        isRunning: run,
+        isFinished: false,
+        endEpochMs: run ? now + newRem * 1000 : 0
+      });
+    });
+    saveCachedState();
+    ensureMultiTimerLoop();
+    renderInlineTimers();
+  }
+
+  function resetNamedTimer(id) {
+    namedTimers = namedTimers.map(t => t.id === id ? Object.assign({}, t, {
+      remainingSeconds: t.totalSeconds, isRunning: false, isFinished: false, endEpochMs: 0
+    }) : t);
+    saveCachedState();
+    ensureMultiTimerLoop();
+    renderInlineTimers();
+  }
+
+  function deleteNamedTimer(id) {
+    namedTimers = namedTimers.filter(t => t.id !== id);
+    saveCachedState();
+    ensureMultiTimerLoop();
+    renderInlineTimers();
+  }
+
+  function openNewNamedTimerModal(renameId = null) {
+    editingNamedTimerId = renameId;
+    const t = renameId ? namedTimers.find(x => x.id === renameId) : null;
+    document.getElementById('namedTimerModalTitle').innerText = t ? 'Rinomina Timer' : 'Nuovo Timer';
+    document.getElementById('ntLabelInput').value = t ? t.label : '';
+    document.getElementById('ntMinutesWrap').style.display = t ? 'none' : 'block';
+    document.getElementById('ntMinutesInput').value = '10';
+    document.getElementById('namedTimerModal').classList.add('open');
+  }
+  function closeNamedTimerModal() {
+    document.getElementById('namedTimerModal').classList.remove('open');
+    editingNamedTimerId = null;
+  }
+  function submitNamedTimerModal() {
+    const label = document.getElementById('ntLabelInput').value.trim();
+    if (editingNamedTimerId) {
+      if (label) {
+        namedTimers = namedTimers.map(t => t.id === editingNamedTimerId ? Object.assign({}, t, { label }) : t);
+        saveCachedState();
+        renderInlineTimers();
+      }
+    } else {
+      const mins = parseInt(document.getElementById('ntMinutesInput').value, 10) || 10;
+      addNamedTimer(label || `Timer ${mins}m`, mins, true);
+    }
+    closeNamedTimerModal();
+  }
+
+  function openTimerPresetsModal() {
+    editingPresetId = null;
+    document.getElementById('presetFormTitle').innerText = 'Aggiungi Tasto Veloce';
+    document.getElementById('tpSubmitBtn').innerText = 'Aggiungi';
+    document.getElementById('tpLabelInput').value = '';
+    document.getElementById('tpMinutesInput').value = '';
+    renderTimerPresetsEditor();
+    document.getElementById('timerPresetsModal').classList.add('open');
+  }
+  function closeTimerPresetsModal() {
+    document.getElementById('timerPresetsModal').classList.remove('open');
+  }
+  function renderTimerPresetsEditor() {
+    const el = document.getElementById('timerPresetsEditorList');
+    if (!el) return;
+    el.innerHTML = timerPresets.map(p => `
+      <div style="display:flex;align-items:center;justify-content:space-between;background:var(--surface);border-radius:11px;padding:7px 10px;margin-bottom:6px;">
+        <div>
+          <div style="font-size:13px;font-weight:800;">${escHtml(p.label)}</div>
+          <div style="font-size:11px;color:var(--primary);font-weight:700;">${p.minutes} min</div>
+        </div>
+        <div style="display:flex;gap:4px;">
+          <button type="button" class="circle-btn" style="width:34px;height:34px;font-size:13px;" onclick="editTimerPresetWeb('${p.id}')">✏️</button>
+          <button type="button" class="circle-btn" style="width:34px;height:34px;font-size:13px;color:var(--danger);" onclick="deleteTimerPresetWeb('${p.id}')">🗑️</button>
+        </div>
+      </div>`).join('');
+  }
+  function editTimerPresetWeb(id) {
+    const p = timerPresets.find(x => x.id === id);
+    if (!p) return;
+    editingPresetId = id;
+    document.getElementById('presetFormTitle').innerText = 'Modifica Tasto Veloce';
+    document.getElementById('tpSubmitBtn').innerText = 'Aggiorna';
+    document.getElementById('tpLabelInput').value = p.label;
+    document.getElementById('tpMinutesInput').value = p.minutes;
+  }
+  function deleteTimerPresetWeb(id) {
+    timerPresets = timerPresets.filter(x => x.id !== id);
+    saveCachedState();
+    renderTimerPresetsEditor();
+    renderInlineTimers();
+  }
+  function resetTimerPresetsWeb() {
+    timerPresets = DEFAULT_TIMER_PRESETS.slice();
+    editingPresetId = null;
+    document.getElementById('presetFormTitle').innerText = 'Aggiungi Tasto Veloce';
+    document.getElementById('tpSubmitBtn').innerText = 'Aggiungi';
+    document.getElementById('tpLabelInput').value = '';
+    document.getElementById('tpMinutesInput').value = '';
+    saveCachedState();
+    renderTimerPresetsEditor();
+    renderInlineTimers();
+  }
+  function submitTimerPresetWeb() {
+    const mins = parseInt(document.getElementById('tpMinutesInput').value, 10);
+    if (!mins || mins <= 0) { showToast('Inserisci i minuti', '⚠️'); return; }
+    const label = document.getElementById('tpLabelInput').value.trim() || `${mins}m`;
+    if (editingPresetId) {
+      timerPresets = timerPresets.map(p => p.id === editingPresetId ? { id: p.id, label, minutes: mins } : p);
+      editingPresetId = null;
+      document.getElementById('presetFormTitle').innerText = 'Aggiungi Tasto Veloce';
+      document.getElementById('tpSubmitBtn').innerText = 'Aggiungi';
+    } else {
+      timerPresets.push({ id: 'p-' + Date.now(), label, minutes: mins });
+    }
+    document.getElementById('tpLabelInput').value = '';
+    document.getElementById('tpMinutesInput').value = '';
+    saveCachedState();
+    renderTimerPresetsEditor();
+    renderInlineTimers();
+  }
+
+  function renderInlineTimers() {
+    const badge = document.getElementById('inlineTimerCountBadge');
+    if (badge) {
+      badge.style.display = namedTimers.length > 0 ? 'inline-block' : 'none';
+      badge.innerText = namedTimers.length;
+    }
+    const row = document.getElementById('inlineTimerPresetsRow');
+    if (row) {
+      row.innerHTML = timerPresets.map(p => {
+        const showMin = !String(p.label).includes(String(p.minutes));
+        return `<button type="button" class="timer-preset-chip" onclick="addNamedTimer('${escHtml(p.label)}', ${p.minutes}, true)">
+          <span>${escHtml(p.label)}</span>
+          ${showMin ? `<span style="color:var(--primary);font-weight:800;">${p.minutes}m</span>` : ''}
+        </button>`;
+      }).join('');
+    }
+    const list = document.getElementById('inlineTimersList');
+    if (!list) return;
+    if (namedTimers.length === 0) {
+      list.innerHTML = `<div style="font-size:11.5px;color:var(--text-muted);padding:2px 2px 0 2px;">Tocca un minutaggio rapido o + Timer per avviare un timer con nome.</div>`;
+      return;
+    }
+    list.innerHTML = namedTimers.map(t => {
+      const pct = t.totalSeconds > 0 ? Math.max(0, Math.min(100, (t.remainingSeconds / t.totalSeconds) * 100)) : 0;
+      const cls = t.isFinished ? 'finished' : (t.isRunning ? 'running' : '');
+      const color = t.isFinished ? '#EF4444' : (t.isRunning ? 'var(--primary)' : 'var(--text-sec)');
+      return `<div class="named-timer-card ${cls}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <button type="button" onclick="openNewNamedTimerModal('${t.id}')" style="background:transparent;border:none;color:var(--text);font-size:13.5px;font-weight:800;display:inline-flex;align-items:center;gap:5px;cursor:pointer;min-width:0;padding:0;">
+            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px;">${escHtml(t.label)}</span>
+            <span style="font-size:11px;color:var(--text-muted);">✎</span>
+          </button>
+          <span style="font-family:monospace;font-size:18px;font-weight:800;color:${color};">${t.isFinished ? 'FINE!' : formatClockSec(t.remainingSeconds)}</span>
+        </div>
+        <div class="timer-prog-track"><div class="timer-prog-fill" style="width:${t.isFinished ? 100 : pct}%;background:${color};"></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-surface" style="padding:5px 9px;font-size:11px;min-height:34px;" onclick="adjustNamedTimer('${t.id}', -60)">-1m</button>
+            <button type="button" class="btn btn-surface" style="padding:5px 9px;font-size:11px;min-height:34px;" onclick="adjustNamedTimer('${t.id}', 60)">+1m</button>
+          </div>
+          <div style="display:flex;gap:4px;">
+            <button type="button" class="circle-btn" style="width:36px;height:36px;color:${color};" onclick="toggleNamedTimer('${t.id}')">${t.isRunning ? '⏸' : '▶'}</button>
+            <button type="button" class="circle-btn" style="width:36px;height:36px;" onclick="resetNamedTimer('${t.id}')">↺</button>
+            <button type="button" class="circle-btn" style="width:36px;height:36px;color:var(--danger);" onclick="deleteNamedTimer('${t.id}')">🗑</button>
+          </div>
+        </div>
+      </div>`;
     }).join('');
+  }
+
+  function renderRepeatDaysRow(containerId, selectedArr, hintId, prefix) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    const initials = { LUN:'L', MAR:'M', MER:'M', GIO:'G', VEN:'V', SAB:'S', DOM:'D' };
+    el.innerHTML = DAYS_LIST.map(d => {
+      const act = selectedArr.includes(d.key);
+      return `<button type="button" class="repeat-day-chip ${act ? 'active' : ''}" onclick="toggleRepeatDayWeb('${prefix}','${d.key}')">${initials[d.key] || d.short[0]}</button>`;
+    }).join('');
+    if (hintId) {
+      const hint = document.getElementById(hintId);
+      if (hint) {
+        hint.innerText = selectedArr.length === 0
+          ? 'Solo data selezionata'
+          : 'Ripetizione: ' + selectedArr.map(k => (DAYS_LIST.find(x => x.key === k) || {}).short || k).join(', ');
+        hint.style.color = selectedArr.length === 0 ? 'var(--text-muted)' : 'var(--primary)';
+      }
+    }
+  }
+
+  function toggleRepeatDayWeb(prefix, dayKey) {
+    const arr = prefix === 'tfr' ? tfrRepeatDays : tmRepeatDays;
+    const idx = arr.indexOf(dayKey);
+    if (idx >= 0) arr.splice(idx, 1);
+    else arr.push(dayKey);
+    if (prefix === 'tfr') renderRepeatDaysRow('tfrRepeatDaysRow', tfrRepeatDays, null, 'tfr');
+    else renderRepeatDaysRow('tmRepeatDaysRow', tmRepeatDays, 'tmRepeatHint', 'tm');
+  }
+
+  function renderPlanner() {
+    renderPlannerCalendar();
+    renderInlineTimers();
 
     document.getElementById('plannerShiftsRow').innerHTML = SHIFTS_LIST.map(s => {
       const isSel = s.key === selectedPlannerShift;
@@ -4746,54 +5737,58 @@
     }).join('');
 
     const dayObj = DAYS_LIST.find(d => d.key === selectedPlannerDay) || DAYS_LIST[0];
-    const dayTasks = allTasks.filter(t => t.day === selectedPlannerDay);
-    const doneCount = dayTasks.filter(t => t.completed).length;
-    const pct = dayTasks.length > 0 ? Math.round((doneCount / dayTasks.length) * 100) : 0;
+    const scopedTasks = filterTasksForScopeWeb(selectedPlannerDateIso, selectedPlannerScope);
+    const doneCount = scopedTasks.filter(t => t.completed).length;
+    const pct = scopedTasks.length > 0 ? Math.round((doneCount / scopedTasks.length) * 100) : 0;
 
-    document.getElementById('plannerProgressTitle').innerText = `Completamento ${dayObj.full}`;
-    document.getElementById('plannerProgressCount').innerText = `${doneCount} / ${dayTasks.length} svolti`;
+    const scopeLabel = selectedPlannerScope === 'GIORNO' ? `Lista ${dayObj.full}` : (selectedPlannerScope === 'SETTIMANA' ? 'Lista Settimanale' : 'Lista Mensile');
+    document.getElementById('plannerProgressTitle').innerText = scopeLabel;
+    document.getElementById('plannerProgressCount').innerText = `${doneCount} / ${scopedTasks.length}`;
     document.getElementById('plannerProgressBar').style.width = `${pct}%`;
     const clearBtn = document.getElementById('btnClearDoneTasks');
     if (clearBtn) clearBtn.style.display = doneCount > 0 ? 'inline-flex' : 'none';
 
     const filtered = selectedPlannerShift === 'TUTTI'
-      ? dayTasks
-      : dayTasks.filter(t => t.shiftKey === selectedPlannerShift);
+      ? scopedTasks
+      : scopedTasks.filter(t => t.shiftKey === selectedPlannerShift);
 
     const listEl = document.getElementById('plannerTasksList');
     if (filtered.length === 0) {
       listEl.innerHTML = `
-        <div style="text-align:center;padding:38px 20px;background:var(--card);border:1px solid var(--border);border-radius:18px;">
-          <div style="font-size:32px;margin-bottom:8px;">📋</div>
-          <div style="font-weight:800;font-size:16px;">Nessun compito per ${dayObj.full}</div>
-          <div style="font-size:12px;color:var(--text-sec);margin-top:4px;">Pianifica la produzione da una ricetta o aggiungi un compito per la brigata.</div>
+        <div style="text-align:center;padding:30px 20px;background:var(--card);border:1px solid var(--border);border-radius:18px;">
+          <div style="font-weight:800;font-size:15px;">Nessuna mansione in ${selectedPlannerScope.toLowerCase()}</div>
+          <div style="font-size:12px;color:var(--text-sec);margin-top:4px;">Aggiungi un'attività e clicca i giorni per ripeterla automaticamente.</div>
         </div>`;
       return;
     }
 
+    const initials = { LUN:'L', MAR:'M', MER:'M', GIO:'G', VEN:'V', SAB:'S', DOM:'D' };
     listEl.innerHTML = filtered.map(t => {
       const prioColor = t.priorityKey === 'ALTA' ? '#EF4444' : (t.priorityKey === 'MEDIA' ? '#F59E0B' : '#38BDF8');
       const hasLinkedRecipe = t.recipeId && allRecipes.some(r => r.id === t.recipeId);
+      const repArr = Array.isArray(t.repeatDays) ? t.repeatDays : [];
+      const repBadge = repArr.length > 0
+        ? `<span style="background:var(--surface);border:1px solid rgba(16,185,129,0.4);color:var(--primary);font-size:9px;font-weight:800;padding:2px 6px;border-radius:6px;">↻ ${repArr.length === 7 ? 'Ogni giorno' : repArr.map(k => initials[k] || k).join(' ')}</span>`
+        : (selectedPlannerScope !== 'GIORNO' ? `<span style="background:var(--surface);color:var(--text-sec);font-size:9px;font-weight:700;padding:2px 6px;border-radius:6px;">${escHtml(t.dateIso ? t.dateIso.slice(5) : (t.day || ''))}</span>` : '');
       return `
         <div class="task-card ${t.completed ? 'done' : ''}">
           <div class="task-check ${t.completed ? 'checked' : ''}" onclick="toggleTaskNow('${t.id}')">
             ${t.completed ? '✓' : ''}
           </div>
           <div style="flex:1;min-width:0;cursor:pointer;" onclick="openTaskEditorModal('${t.id}')">
-            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px;">
-              <span class="cat-badge" style="font-size:9px;padding:2px 7px;">${escHtml(t.station)}</span>
-              <span style="background:${prioColor}26;color:${prioColor};font-size:9px;font-weight:800;padding:2px 7px;border-radius:6px;">${escHtml(t.priority)}</span>
-              ${t.portions > 0 ? `<span style="font-size:10px;color:var(--text-sec);font-weight:800;">${t.portions} porz.</span>` : ''}
-              ${hasLinkedRecipe ? `<span onclick="event.stopPropagation();openRecipeDetail('${t.recipeId}')" style="background:var(--primary-tint);border:1px solid var(--primary);color:var(--primary);font-size:9.5px;font-weight:800;padding:2px 8px;border-radius:6px;cursor:pointer;">📖 Apri Ricetta</span>` : ''}
+            <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:4px;">
+              <span class="cat-badge" style="font-size:9px;padding:2px 6px;">${escHtml(t.station)}</span>
+              <span style="background:${prioColor}26;color:${prioColor};font-size:9px;font-weight:800;padding:2px 6px;border-radius:6px;">${escHtml(t.priority)}</span>
+              ${repBadge}
+              ${hasLinkedRecipe ? `<span onclick="event.stopPropagation();openRecipeDetail('${t.recipeId}')" style="background:var(--primary-tint);border:1px solid var(--primary);color:var(--primary);font-size:9px;font-weight:800;padding:2px 6px;border-radius:6px;cursor:pointer;">Scheda</span>` : ''}
             </div>
-            <div style="font-size:15px;font-weight:800;${t.completed ? 'text-decoration:line-through;color:var(--text-muted);' : ''}">${escHtml(t.title)}</div>
-            <div style="font-size:11px;color:var(--text-sec);margin-top:3px;">
-              <span style="color:var(--primary);font-weight:700;">${escHtml(t.shift)}</span> • Resp: ${escHtml(t.assignedTo)} • ${t.minutes}m
+            <div style="font-size:14.5px;font-weight:800;${t.completed ? 'text-decoration:line-through;color:var(--text-muted);' : ''}">${escHtml(t.title)}</div>
+            <div style="font-size:11px;color:var(--text-sec);margin-top:2px;">
+              <span style="color:var(--primary);font-weight:700;">${escHtml(t.shift)}</span> • ${escHtml(t.assignedTo)} • ${t.minutes}m
             </div>
             ${t.notes ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Nota: ${escHtml(t.notes)}</div>` : ''}
           </div>
-          <button class="edit-task-pill" onclick="openTaskEditorModal('${t.id}')">✏️ Modifica</button>
-          <button class="more-dots-btn" style="color:var(--danger);" onclick="deleteTaskNow('${t.id}')">🗑️</button>
+          <button class="more-dots-btn" style="color:var(--danger);" onclick="deleteTaskNow('${t.id}')">🗑</button>
         </div>`;
     }).join('');
   }
@@ -4801,7 +5796,7 @@
   async function clearCompletedTasksNow() {
     await postFormAction({ type: 'clear_completed_tasks', day: selectedPlannerDay });
     await loadAllData(false);
-    showToast("Compiti svolti rimossi dal giorno selezionato", "🧹");
+    showToast("Compiti svolti rimossi", "🧹");
   }
 
   async function toggleTaskNow(id) {
@@ -4811,13 +5806,14 @@
   async function deleteTaskNow(id) {
     await postFormAction({ type: 'delete_task', id });
     await loadAllData(false);
-    showToast("Compito rimosso dalla linea", "🗑️");
+    showToast("Compito rimosso", "🗑️");
   }
 
   function openTaskEditorModal(taskId) {
     editingTaskId = taskId;
     const t = taskId ? allTasks.find(x => x.id === taskId) : null;
-    document.getElementById('taskModalHeader').innerText = t ? "Modifica Compito To-Do" : "Nuova Attività di Linea";
+    tmRepeatDays = t && Array.isArray(t.repeatDays) ? t.repeatDays.slice() : [];
+    document.getElementById('taskModalHeader').innerText = t ? "Modifica Attività" : "Nuova Attività";
     document.getElementById('tmTitle').value = t ? t.title : "";
     document.getElementById('tmStation').value = t ? (t.stationKey || "PRIMI") : "PRIMI";
     document.getElementById('tmDay').value = t ? (t.day || selectedPlannerDay) : selectedPlannerDay;
@@ -4827,6 +5823,7 @@
     document.getElementById('tmMinutes').value = t ? (t.minutes || 25) : 25;
     document.getElementById('tmPriority').value = t ? (t.priorityKey || "MEDIA") : "MEDIA";
     document.getElementById('tmNotes').value = t ? (t.notes || "") : "";
+    renderRepeatDaysRow('tmRepeatDaysRow', tmRepeatDays, 'tmRepeatHint', 'tm');
     document.getElementById('taskEditorModal').classList.add('open');
   }
   function closeTaskEditorModal() { document.getElementById('taskEditorModal').classList.remove('open'); }
@@ -4840,7 +5837,9 @@
       id: editingTaskId || '',
       title,
       station: document.getElementById('tmStation').value,
-      day: document.getElementById('tmDay').value,
+      day: tmRepeatDays[0] || document.getElementById('tmDay').value,
+      dateIso: tmRepeatDays.length > 0 ? '' : selectedPlannerDateIso,
+      repeatDays: tmRepeatDays.join(','),
       shift: document.getElementById('tmShift').value,
       assignedTo: document.getElementById('tmAssignedTo').value.trim() || 'Brigata',
       portions: document.getElementById('tmPortions').value || '0',
@@ -4850,35 +5849,37 @@
     };
     await postFormAction(params);
     closeTaskEditorModal();
-    selectedPlannerDay = params.day;
     await loadAllData(false);
-    showToast("Compito di linea salvato!");
+    showToast("Attività salvata!");
   }
 
   function openTaskFromRecipeModal() {
     const sel = document.getElementById('tfrRecipeId');
     sel.innerHTML = allRecipes.map(r => `<option value="${r.id}">${escHtml(r.title)} (${r.category})</option>`).join('');
     document.getElementById('tfrDay').value = selectedPlannerDay;
+    tfrRepeatDays = [];
+    renderRepeatDaysRow('tfrRepeatDaysRow', tfrRepeatDays, null, 'tfr');
     document.getElementById('taskFromRecipeModal').classList.add('open');
   }
   function closeTaskFromRecipeModal() { document.getElementById('taskFromRecipeModal').classList.remove('open'); }
   async function submitTaskFromRecipe() {
     const recipeId = document.getElementById('tfrRecipeId').value;
     if (!recipeId) return;
-    const day = document.getElementById('tfrDay').value;
+    const day = tfrRepeatDays[0] || document.getElementById('tfrDay').value;
     await postFormAction({
       type: 'add_task_from_recipe',
       recipeId,
       portions: document.getElementById('tfrPortions').value || '20',
       day,
+      dateIso: tfrRepeatDays.length > 0 ? '' : selectedPlannerDateIso,
+      repeatDays: tfrRepeatDays.join(','),
       shift: document.getElementById('tfrShift').value,
       assignedTo: document.getElementById('tfrAssigned').value.trim() || 'Capo Partita',
       priority: 'ALTA'
     });
     closeTaskFromRecipeModal();
-    selectedPlannerDay = day;
     await loadAllData(false);
-    showToast("Produzione ricetta aggiunta al piano!");
+    showToast("Produzione ricetta aggiunta!");
   }
 
   function quickPlanFromDetail(recipeId) {
@@ -5780,6 +6781,8 @@
   }
   function closeTimerSheet() { document.getElementById('timerSheetModal').classList.remove('open'); }
   function startKitchenTimer(minutes, label) {
+    addNamedTimer(label || "Timer Cucina", minutes, true);
+    showToast(`Timer "${label || 'Timer Cucina'}" (${minutes} min) aggiunto in To-Do`, '⏱');
     timerTitle = label || "Timer Cucina";
     timerRemainingSec = Math.max(1, Math.round(minutes * 60));
     timerRunning = true;
@@ -5888,6 +6891,7 @@
     } else if (t === 'add_task' || t === 'edit_task') {
       const shiftObj = SHIFTS_LIST.find(s => s.key === paramsObj.shift) || { key: 'MISE_EN_PLACE', label: 'Mise en Place (Mattina)' };
       const dayObj = DAYS_LIST.find(d => d.key === paramsObj.day) || DAYS_LIST[0];
+      const repList = (paramsObj.repeatDays || '').split(',').map(s => s.trim()).filter(Boolean);
       const taskItem = {
         id: paramsObj.id || ('task-' + Date.now()),
         title: paramsObj.title,
@@ -5895,6 +6899,8 @@
         stationKey: paramsObj.station || 'PRIMI',
         day: dayObj.key,
         dayFull: dayObj.full,
+        dateIso: repList.length > 0 ? null : (paramsObj.dateIso || null),
+        repeatDays: repList,
         shift: shiftObj.label,
         shiftKey: shiftObj.key,
         minutes: parseInt(paramsObj.minutes, 10) || 25,
@@ -5918,6 +6924,7 @@
       if (r) {
         const shiftObj = SHIFTS_LIST.find(s => s.key === paramsObj.shift) || SHIFTS_LIST[1];
         const dayObj = DAYS_LIST.find(d => d.key === paramsObj.day) || DAYS_LIST[0];
+        const repList = (paramsObj.repeatDays || '').split(',').map(s => s.trim()).filter(Boolean);
         allTasks.push({
           id: 'task-' + Date.now(),
           recipeId: r.id,
@@ -5926,6 +6933,8 @@
           stationKey: r.stationKey || 'PRIMI',
           day: dayObj.key,
           dayFull: dayObj.full,
+          dateIso: repList.length > 0 ? null : (paramsObj.dateIso || null),
+          repeatDays: repList,
           shift: shiftObj.label,
           shiftKey: shiftObj.key,
           minutes: r.prepTime || 25,
@@ -6062,16 +7071,429 @@
     document.getElementById('webPrivacyPolicyModal')?.classList.remove('open');
   }
 
+  // === LISTA SPESA (WEB/iOS PARITY + ANDROID SERVER SYNC) ===
+  function guessShoppingCategory(name) {
+    const n = String(name || '').toLowerCase();
+    if (/pomodor|cipoll|agli|carot|sedan|zucchin|melanzan|peperon|insalat|basilic|prezzemol|limon|patat|fungh|rucol|spina|verdur|erbe/.test(n)) return 'Ortofrutta';
+    if (/latte|burro|pann|uov|tuorl|formagg|parmigian|pecorin|mozzarell|ricott|mascarpon|yogurt/.test(n)) return 'Latticini & Uova';
+    if (/carn|poll|manz|maial|guancial|pancett|prosciutt|salsicc|pesc|salmon|tonn|gamber|cozz|vongol|merluzz/.test(n)) return 'Carni & Pesce';
+    if (/farin|past|ris|zuccher|sal|pep|lievit|pane|pangrattat|spezi|cioccolat|caca|miel|conserv/.test(n)) return 'Dispensa & Farine';
+    if (/olio|acet|vin|birr|acqu|brod|succo|sals|soia/.test(n)) return 'Oli & Bevande';
+    if (/surgelat|gelat|ghiacc/.test(n)) return 'Surgelati';
+    if (/detersiv|carta|guant|pellicol|allumin|spugn|sacchett/.test(n)) return 'Pulizia & Monouso';
+    return 'Altro';
+  }
+
+  function updateShoppingNavBadge() {
+    const pending = shoppingItems.filter(i => !i.checked).length;
+    const badge = document.getElementById('navShoppingBadge');
+    if (badge) {
+      if (pending > 0) { badge.style.display = 'inline-block'; badge.innerText = pending; }
+      else badge.style.display = 'none';
+    }
+    const hdrBadge = document.getElementById('shopPendingBadge');
+    if (hdrBadge) hdrBadge.innerText = pending;
+  }
+
+  function toggleShopQuickCatStrip() {
+    const strip = document.getElementById('shopQuickCatStrip');
+    if (!strip) return;
+    const open = strip.style.display === 'flex';
+    strip.style.display = open ? 'none' : 'flex';
+    if (!open) {
+      strip.innerHTML = SHOPPING_CATEGORIES.map(c =>
+        `<button type="button" class="shop-chip ${c.key === shopQuickCategory ? 'active' : ''}" onclick="setShopQuickCat('${escHtml(c.key)}')">${escHtml(c.short)}</button>`
+      ).join('');
+    }
+  }
+
+  function setShopQuickCat(cat) {
+    shopQuickCategory = cat;
+    const obj = SHOPPING_CATEGORIES.find(c => c.key === cat) || { short: cat };
+    const btn = document.getElementById('shopQuickCatBtn');
+    if (btn) btn.innerText = `Reparto: ${obj.short}`;
+    const strip = document.getElementById('shopQuickCatStrip');
+    if (strip) strip.style.display = 'none';
+  }
+
+  function setShopFilter(status, cat) {
+    shopFilterStatus = status;
+    shopFilterCategory = cat || null;
+    renderShoppingList();
+  }
+
+  function addShoppingItemQuick() {
+    const nameEl = document.getElementById('shopQuickName');
+    const qtyEl = document.getElementById('shopQuickQty');
+    const name = (nameEl?.value || '').trim();
+    if (!name) return;
+    const qty = (qtyEl?.value || '').trim();
+    const item = {
+      id: 'shop-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+      name,
+      quantity: qty,
+      category: shopQuickCategory || 'Altro',
+      note: '',
+      checked: false,
+      sourceRecipeTitle: null,
+      createdAt: Date.now()
+    };
+    shoppingItems.unshift(item);
+    if (nameEl) nameEl.value = '';
+    if (qtyEl) qtyEl.value = '';
+    saveCachedState();
+    if (!isStaticHostMode) {
+      postFormAction({ type: 'add_shopping_item', name, quantity: qty, category: item.category, note: '' }).catch(() => {});
+    }
+    renderShoppingList();
+  }
+
+  function toggleShoppingItem(id) {
+    const item = shoppingItems.find(i => i.id === id);
+    if (!item) return;
+    item.checked = !item.checked;
+    saveCachedState();
+    if (!isStaticHostMode) {
+      postFormAction({ type: 'toggle_shopping_item', id }).catch(() => {});
+    }
+    renderShoppingList();
+  }
+
+  function deleteShoppingItem(id) {
+    shoppingItems = shoppingItems.filter(i => i.id !== id);
+    saveCachedState();
+    if (!isStaticHostMode) {
+      postFormAction({ type: 'delete_shopping_item', id }).catch(() => {});
+    }
+    renderShoppingList();
+  }
+
+  function clearCheckedShoppingItems() {
+    shoppingItems = shoppingItems.filter(i => !i.checked);
+    saveCachedState();
+    if (!isStaticHostMode) {
+      postFormAction({ type: 'clear_checked_shopping' }).catch(() => {});
+    }
+    renderShoppingList();
+    showToast('Articoli presi rimossi');
+  }
+
+  function clearAllShoppingItems() {
+    if (shoppingItems.length === 0) return;
+    showConfirmModal('Svuotare la lista spesa?', `Eliminare tutti i ${shoppingItems.length} articoli?`, () => {
+      shoppingItems = [];
+      saveCachedState();
+      if (!isStaticHostMode) {
+        postFormAction({ type: 'clear_all_shopping' }).catch(() => {});
+      }
+      renderShoppingList();
+      showToast('Lista spesa svuotata');
+    });
+  }
+
+  function openShoppingMenuModal() { document.getElementById('shoppingMenuModal').classList.add('open'); }
+  function closeShoppingMenuModal() { document.getElementById('shoppingMenuModal').classList.remove('open'); }
+
+  function openShoppingEditModal(id) {
+    const item = shoppingItems.find(i => i.id === id);
+    if (!item) return;
+    editingShoppingId = id;
+    shopEditCategory = item.category || 'Altro';
+    document.getElementById('shopEditName').value = item.name || '';
+    document.getElementById('shopEditQty').value = item.quantity || '';
+    document.getElementById('shopEditNote').value = item.note || '';
+    renderShopEditCatRow();
+    document.getElementById('shoppingEditModal').classList.add('open');
+  }
+  function closeShoppingEditModal() { document.getElementById('shoppingEditModal').classList.remove('open'); editingShoppingId = null; }
+  function renderShopEditCatRow() {
+    const row = document.getElementById('shopEditCatRow');
+    if (!row) return;
+    row.innerHTML = SHOPPING_CATEGORIES.map(c =>
+      `<button type="button" class="shop-chip ${c.key === shopEditCategory ? 'active' : ''}" onclick="shopEditCategory='${escHtml(c.key)}';renderShopEditCatRow()">${escHtml(c.short)}</button>`
+    ).join('');
+  }
+  function saveShoppingEdit() {
+    if (!editingShoppingId) return;
+    const item = shoppingItems.find(i => i.id === editingShoppingId);
+    const name = document.getElementById('shopEditName').value.trim();
+    if (!item || !name) return;
+    item.name = name;
+    item.quantity = document.getElementById('shopEditQty').value.trim();
+    item.note = document.getElementById('shopEditNote').value.trim();
+    item.category = shopEditCategory || 'Altro';
+    saveCachedState();
+    if (!isStaticHostMode) {
+      postFormAction({ type: 'edit_shopping_item', id: item.id, name: item.name, quantity: item.quantity, category: item.category, note: item.note }).catch(() => {});
+    }
+    closeShoppingEditModal();
+    renderShoppingList();
+  }
+
+  function openShoppingImportRecipeModal() {
+    const listEl = document.getElementById('shopImportRecipeList');
+    if (!allRecipes || allRecipes.length === 0) {
+      listEl.innerHTML = '<div style="color:var(--text-sec);font-size:13px;padding:12px 0;">Nessuna ricetta disponibile nel Ricettario.</div>';
+      shopImportRecipeId = null;
+    } else {
+      if (!shopImportRecipeId || !allRecipes.some(r => r.id === shopImportRecipeId)) {
+        shopImportRecipeId = allRecipes[0].id;
+        shopImportServings = Math.max(1, allRecipes[0].servings || 4);
+      }
+      renderShopImportRecipeList();
+    }
+    document.getElementById('shopImportServings').innerText = shopImportServings;
+    document.getElementById('shoppingImportRecipeModal').classList.add('open');
+  }
+  function closeShoppingImportRecipeModal() { document.getElementById('shoppingImportRecipeModal').classList.remove('open'); }
+  function renderShopImportRecipeList() {
+    const listEl = document.getElementById('shopImportRecipeList');
+    listEl.innerHTML = allRecipes.map(r => {
+      const sel = r.id === shopImportRecipeId;
+      return `<div onclick="selectShopImportRecipe('${escHtml(r.id)}')" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;margin-bottom:6px;cursor:pointer;background:${sel ? 'var(--primary-tint)' : 'var(--surface)'};border:1px solid ${sel ? 'var(--primary)' : 'var(--border)'};">
+        <div style="min-width:0;flex:1;">
+          <div style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(r.title)}</div>
+          <div style="font-size:11px;color:var(--text-sec);">${(r.ingredients || []).length} ingredienti • base ${r.servings || 4} porz.</div>
+        </div>
+        ${sel ? '<span style="color:var(--primary);font-weight:900;">✓</span>' : ''}
+      </div>`;
+    }).join('');
+  }
+  function selectShopImportRecipe(id) {
+    shopImportRecipeId = id;
+    const r = allRecipes.find(x => x.id === id);
+    if (r) shopImportServings = Math.max(1, r.servings || 4);
+    document.getElementById('shopImportServings').innerText = shopImportServings;
+    renderShopImportRecipeList();
+  }
+  function adjustShopImportServings(delta) {
+    shopImportServings = Math.max(1, shopImportServings + delta);
+    document.getElementById('shopImportServings').innerText = shopImportServings;
+  }
+  function formatShopQty(amount, unit) {
+    if (!amount || amount <= 0) return '';
+    const num = (amount >= 100 || amount % 1 === 0) ? Math.round(amount).toString() : amount.toFixed(1);
+    return `${num} ${unit || ''}`.trim();
+  }
+  function confirmImportShoppingFromRecipe() {
+    const r = allRecipes.find(x => x.id === shopImportRecipeId);
+    if (!r) return;
+    const base = Math.max(1, r.servings || 1);
+    const factor = shopImportServings / base;
+    let added = 0;
+    (r.ingredients || []).forEach(ing => {
+      const name = String(ing.name || '').trim();
+      if (!name) return;
+      const qtyStr = formatShopQty((parseFloat(ing.amount) || 0) * factor, ing.unit || '');
+      const existing = shoppingItems.find(i => !i.checked && i.name.toLowerCase() === name.toLowerCase());
+      if (existing) {
+        if (!existing.quantity && qtyStr) existing.quantity = qtyStr;
+        else if (qtyStr && existing.quantity !== qtyStr) existing.note = [existing.note, `+ ${qtyStr} (${r.title})`].filter(Boolean).join(' • ');
+      } else {
+        const cat = guessShoppingCategory(name);
+        shoppingItems.unshift({
+          id: 'shop-' + Date.now() + '-' + Math.floor(Math.random() * 10000),
+          name, quantity: qtyStr, category: cat, note: ing.note || '',
+          checked: false, sourceRecipeTitle: r.title, createdAt: Date.now()
+        });
+        if (!isStaticHostMode) {
+          postFormAction({ type: 'add_shopping_item', name, quantity: qtyStr, category: cat, note: ing.note || '', sourceRecipeTitle: r.title }).catch(() => {});
+        }
+        added++;
+      }
+    });
+    saveCachedState();
+    closeShoppingImportRecipeModal();
+    renderShoppingList();
+    showToast(added > 0 ? `Aggiunti ${added} ingredienti da ${r.title}` : 'Ingredienti già presenti / uniti', '🛒');
+  }
+
+  function importShoppingFromPlanner(onlyPending) {
+    const tasks = onlyPending ? allTasks.filter(t => !t.completed) : allTasks;
+    const totals = {};
+    tasks.forEach(t => {
+      if (!t.recipeId) return;
+      const r = allRecipes.find(x => x.id === t.recipeId);
+      if (!r) return;
+      const factor = (t.portions > 0 ? t.portions : (r.servings || 1)) / Math.max(1, r.servings || 1);
+      (r.ingredients || []).forEach(ing => {
+        const name = String(ing.name || '').trim();
+        if (!name) return;
+        const unit = String(ing.unit || '').trim();
+        const key = `${name.toLowerCase()}|${unit.toLowerCase()}`;
+        if (!totals[key]) totals[key] = { name, unit, total: 0 };
+        totals[key].total += (parseFloat(ing.amount) || 0) * factor;
+      });
+    });
+    const keys = Object.keys(totals);
+    if (keys.length === 0) {
+      showToast('Nessun ingrediente collegato a ricette nel To do list', 'ℹ️');
+      return;
+    }
+    let added = 0;
+    keys.forEach(k => {
+      const entry = totals[k];
+      const qtyStr = formatShopQty(entry.total, entry.unit);
+      const existing = shoppingItems.find(i => !i.checked && i.name.toLowerCase() === entry.name.toLowerCase());
+      if (existing) {
+        if (qtyStr) existing.quantity = qtyStr;
+      } else {
+        const cat = guessShoppingCategory(entry.name);
+        shoppingItems.unshift({
+          id: 'shop-' + Date.now() + '-' + Math.floor(Math.random() * 10000),
+          name: entry.name, quantity: qtyStr, category: cat, note: '',
+          checked: false, sourceRecipeTitle: 'To do list', createdAt: Date.now()
+        });
+        if (!isStaticHostMode) {
+          postFormAction({ type: 'add_shopping_item', name: entry.name, quantity: qtyStr, category: cat, sourceRecipeTitle: 'To do list' }).catch(() => {});
+        }
+        added++;
+      }
+    });
+    saveCachedState();
+    renderShoppingList();
+    showToast(added > 0 ? `Aggiunti ${added} ingredienti dal To do list` : 'Lista aggiornata', '🛒');
+  }
+
+  function exportShoppingTxtWeb() {
+    const pending = shoppingItems.filter(i => !i.checked);
+    const done = shoppingItems.filter(i => i.checked);
+    const lines = [
+      '=== LISTA SPESA • CIBUS EDULIA ===',
+      `Data: ${new Date().toLocaleString('it-IT')}`,
+      `Da comprare: ${pending.length} | Presi: ${done.length}`,
+      '=================================='
+    ];
+    const groups = {};
+    pending.forEach(i => { (groups[i.category || 'Altro'] = groups[i.category || 'Altro'] || []).push(i); });
+    Object.keys(groups).forEach(cat => {
+      lines.push('', cat.toUpperCase());
+      groups[cat].forEach(i => {
+        const q = i.quantity ? ` — ${i.quantity}` : '';
+        const n = i.note ? ` (${i.note})` : '';
+        lines.push(`• [ ] ${i.name}${q}${n}`);
+      });
+    });
+    if (done.length > 0) {
+      lines.push('', 'PRESI / COMPLETATI');
+      done.forEach(i => lines.push(`• [x] ${i.name}${i.quantity ? ` — ${i.quantity}` : ''}`));
+    }
+    return lines.join('\n');
+  }
+
+  async function shareShoppingListWeb() {
+    if (shoppingItems.length === 0) { showToast('Lista spesa vuota', 'ℹ️'); return; }
+    const text = exportShoppingTxtWeb();
+    if (navigator.share) {
+      try { await navigator.share({ title: 'Lista Spesa • Cibus Edulia', text }); return; } catch (e) {}
+    }
+    try { await navigator.clipboard.writeText(text); showToast('Lista copiata negli appunti', '📋'); }
+    catch (e) { showToast('Impossibile copiare la lista', '⚠️'); }
+  }
+
+  function renderShoppingRowHtml(item) {
+    const subParts = [];
+    if (item.sourceRecipeTitle) subParts.push(`da ${item.sourceRecipeTitle}`);
+    if (item.note) subParts.push(item.note);
+    return `<div class="shop-row ${item.checked ? 'done' : ''}">
+      <button type="button" class="shop-check-btn" onclick="toggleShoppingItem('${escHtml(item.id)}')" aria-label="Segna ${escHtml(item.name)}">
+        <span class="shop-check-circle">${item.checked ? '✓' : ''}</span>
+      </button>
+      <div style="flex:1;min-width:0;cursor:pointer;" onclick="toggleShoppingItem('${escHtml(item.id)}')">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:14px;font-weight:700;${item.checked ? 'text-decoration:line-through;' : ''}">${escHtml(item.name)}</span>
+          ${item.quantity ? `<span class="shop-qty-pill">${escHtml(item.quantity)}</span>` : ''}
+        </div>
+        ${subParts.length ? `<div style="font-size:11.5px;color:var(--text-sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">${escHtml(subParts.join(' • '))}</div>` : ''}
+      </div>
+      <button type="button" class="shop-icon-btn" onclick="openShoppingEditModal('${escHtml(item.id)}')" title="Modifica">✎</button>
+      <button type="button" class="shop-icon-btn" style="color:var(--danger);" onclick="deleteShoppingItem('${escHtml(item.id)}')" title="Elimina">✕</button>
+    </div>`;
+  }
+
+  function renderShoppingList() {
+    updateShoppingNavBadge();
+    const wrap = document.getElementById('shopProgressWrap');
+    const total = shoppingItems.length;
+    const pending = shoppingItems.filter(i => !i.checked).length;
+    const checked = total - pending;
+    if (wrap) {
+      wrap.style.display = total > 0 ? 'block' : 'none';
+      if (total > 0) {
+        document.getElementById('shopProgressLabel').innerText = pending === 0 ? 'Tutto acquistato' : `${pending} da comprare`;
+        document.getElementById('shopProgressCount').innerText = `${checked}/${total} presi`;
+        document.getElementById('shopProgressFill').style.width = `${Math.round((checked / total) * 100)}%`;
+      }
+    }
+
+    const filterRow = document.getElementById('shopFilterRow');
+    if (filterRow) {
+      const cats = Array.from(new Set(shoppingItems.map(i => i.category || 'Altro'))).sort();
+      const statusBtns = [
+        { k: 'TUTTE', label: 'Tutte' },
+        { k: 'DA_COMPRARE', label: 'Da comprare' },
+        { k: 'PRESI', label: 'Presi' }
+      ].map(s => `<button type="button" class="shop-chip ${(shopFilterStatus === s.k && !shopFilterCategory) ? 'tint' : ''}" onclick="setShopFilter('${s.k}', null)">${s.label}</button>`).join('');
+      const catBtns = cats.map(c => `<button type="button" class="shop-chip ${shopFilterCategory === c ? 'active' : ''}" onclick="setShopFilter('${shopFilterStatus}', ${shopFilterCategory === c ? 'null' : `'${escHtml(c)}'`})">${escHtml(c)}</button>`).join('');
+      filterRow.innerHTML = statusBtns + catBtns;
+    }
+
+    const container = document.getElementById('shopListContainer');
+    if (!container) return;
+    if (total === 0) {
+      container.innerHTML = `<div style="text-align:center;padding:42px 20px;">
+        <div style="font-size:42px;margin-bottom:10px;">🛒</div>
+        <div style="font-size:18px;font-weight:800;margin-bottom:6px;">La lista spesa è vuota</div>
+        <div style="font-size:13px;color:var(--text-sec);margin-bottom:16px;">Aggiungi prodotti in alto oppure importa gli ingredienti dal Ricettario o dal To do list.</div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="openShoppingImportRecipeModal()">📖 Da Ricetta</button>
+          <button class="btn btn-surface" onclick="importShoppingFromPlanner(true)">📅 Dal To do list</button>
+        </div>
+      </div>`;
+      return;
+    }
+
+    const filtered = shoppingItems.filter(i => {
+      const okStatus = shopFilterStatus === 'TUTTE' ? true : (shopFilterStatus === 'DA_COMPRARE' ? !i.checked : i.checked);
+      const okCat = !shopFilterCategory || (i.category || 'Altro') === shopFilterCategory;
+      return okStatus && okCat;
+    });
+    if (filtered.length === 0) {
+      container.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:32px 12px;font-size:13px;">Nessun articolo corrisponde al filtro attivo.</div>`;
+      return;
+    }
+
+    const pendingItems = filtered.filter(i => !i.checked);
+    const doneItems = filtered.filter(i => i.checked);
+    const groups = {};
+    pendingItems.forEach(i => {
+      const cat = i.category || 'Altro';
+      (groups[cat] = groups[cat] || []).push(i);
+    });
+    let html = '';
+    Object.keys(groups).forEach(cat => {
+      html += `<div class="shop-cat-hdr"><span>${escHtml(cat.toUpperCase())}</span><span style="font-family:var(--font-mono);color:var(--text-muted);">${groups[cat].length}</span></div>`;
+      html += groups[cat].map(renderShoppingRowHtml).join('');
+    });
+    if (doneItems.length > 0) {
+      html += `<div class="shop-cat-hdr" style="color:var(--text-muted);margin-top:16px;"><span>PRESI (${doneItems.length})</span><button type="button" onclick="clearCheckedShoppingItems()" style="border:none;background:transparent;color:var(--danger);font-size:11.5px;font-weight:800;cursor:pointer;">Rimuovi tutti</button></div>`;
+      html += doneItems.map(renderShoppingRowHtml).join('');
+    }
+    container.innerHTML = html;
+  }
+
   function clearAllLocalDataWeb() {
     showConfirmModal(
       'Eliminare tutti i dati?',
-      'Rimuove definitivamente tutte le ricette, attività di linea e impostazioni salvate in questo browser.',
+      'Rimuove definitivamente tutte le ricette, attività di linea, lista spesa e impostazioni salvate in questo browser.',
       () => {
         allRecipes = [];
         allTasks = [];
+        shoppingItems = [];
         localStorage.removeItem('cibus_recipes_v2');
         localStorage.removeItem('cibus_tasks_v2');
         localStorage.removeItem('cibus_settings_v2');
+        localStorage.removeItem('cibus_shopping_list_v1');
         updateGlobalUi();
         showToast('Tutti i dati locali eliminati', '🗑️');
       }
@@ -6244,6 +7666,7 @@
     if (purged) saveCachedState();
   }
   updateGlobalUi();
+  ensureMultiTimerLoop();
   registerPwaServiceWorker();
   loadAllData(false);
   requestKitchenWakeLock();

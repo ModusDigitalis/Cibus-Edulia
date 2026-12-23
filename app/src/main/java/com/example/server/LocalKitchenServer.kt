@@ -7,6 +7,7 @@ import android.net.Uri
 import android.util.Base64
 import com.example.ai.RecipeAIEngine
 import com.example.data.RecipeRepository
+import com.example.data.ShoppingListRepository
 import com.example.data.StockRepository
 import com.example.data.TaskRepository
 import com.example.data.TxtRecipeParser
@@ -21,6 +22,8 @@ import com.example.model.Recipe
 import com.example.model.RecipeCategory
 import com.example.model.RecipeIngredient
 import com.example.model.RecipeStep
+import com.example.model.ShoppingCategory
+import com.example.model.ShoppingItem
 import com.example.model.TaskPriority
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +57,7 @@ class LocalKitchenServer(
     private val recipeRepo: RecipeRepository,
     private val stockRepo: StockRepository,
     private val taskRepo: TaskRepository,
+    private val shoppingRepo: ShoppingListRepository = ShoppingListRepository.getInstance(context),
     @Volatile var settingsProvider: () -> KitchenSettings = { KitchenSettings() },
     @Volatile var onUpdateSettings: (KitchenSettings) -> Unit = {},
     val port: Int = 8080
@@ -67,6 +71,7 @@ class LocalKitchenServer(
             recipeRepo: RecipeRepository = RecipeRepository.getInstance(context),
             stockRepo: StockRepository = StockRepository.getInstance(),
             taskRepo: TaskRepository = TaskRepository.getInstance(context),
+            shoppingRepo: ShoppingListRepository = ShoppingListRepository.getInstance(context),
             settingsProvider: () -> KitchenSettings = { KitchenSettings() },
             onUpdateSettings: (KitchenSettings) -> Unit = {}
         ): LocalKitchenServer {
@@ -79,6 +84,7 @@ class LocalKitchenServer(
                     recipeRepo = recipeRepo,
                     stockRepo = stockRepo,
                     taskRepo = taskRepo,
+                    shoppingRepo = shoppingRepo,
                     settingsProvider = settingsProvider,
                     onUpdateSettings = onUpdateSettings
                 ).also { INSTANCE = it }
@@ -427,6 +433,12 @@ class LocalKitchenServer(
                     val minutes = params["minutes"]?.toIntOrNull() ?: 25
                     val portions = params["portions"]?.toIntOrNull() ?: 0
                     val notes = params["notes"] ?: ""
+                    val dateIso = params["dateIso"]?.ifBlank { null }
+                    val repeatDays = params["repeatDays"]
+                        ?.split(",")
+                        ?.mapNotNull { raw ->
+                            try { KitchenDayOfWeek.valueOf(raw.trim().uppercase()) } catch (_: Exception) { null }
+                        }?.toSet() ?: emptySet()
 
                     if (title.isNotBlank()) {
                         val station = try { KitchenStation.valueOf(stationName) } catch (_: Exception) { KitchenStation.PRIMI }
@@ -440,6 +452,8 @@ class LocalKitchenServer(
                                 title = title.trim(),
                                 station = station,
                                 dayOfWeek = day,
+                                dateIso = dateIso,
+                                repeatDays = repeatDays,
                                 shift = shift,
                                 estimatedMinutes = minutes,
                                 assignedTo = assignedTo.trim(),
@@ -472,12 +486,22 @@ class LocalKitchenServer(
                         val minutes = params["minutes"]?.toIntOrNull() ?: existing.estimatedMinutes
                         val portions = params["portions"]?.toIntOrNull() ?: existing.portions
                         val notes = params["notes"] ?: existing.notes
+                        val dateIso = if (params.containsKey("dateIso")) params["dateIso"]?.ifBlank { null } else existing.dateIso
+                        val repeatDays = if (params.containsKey("repeatDays")) {
+                            params["repeatDays"]
+                                ?.split(",")
+                                ?.mapNotNull { raw ->
+                                    try { KitchenDayOfWeek.valueOf(raw.trim().uppercase()) } catch (_: Exception) { null }
+                                }?.toSet() ?: emptySet()
+                        } else existing.repeatDays
 
                         taskRepo.updateTask(
                             existing.copy(
                                 title = title.trim(),
                                 station = station,
                                 dayOfWeek = day,
+                                dateIso = dateIso,
+                                repeatDays = repeatDays,
                                 shift = shift,
                                 priority = prio,
                                 assignedTo = assignedTo.trim(),
@@ -504,8 +528,14 @@ class LocalKitchenServer(
                         val prio = params["priority"]?.let {
                             try { TaskPriority.valueOf(it) } catch (_: Exception) { null }
                         } ?: TaskPriority.ALTA
+                        val dateIso = params["dateIso"]?.ifBlank { null }
+                        val repeatDays = params["repeatDays"]
+                            ?.split(",")
+                            ?.mapNotNull { raw ->
+                                try { KitchenDayOfWeek.valueOf(raw.trim().uppercase()) } catch (_: Exception) { null }
+                            }?.toSet() ?: emptySet()
 
-                        taskRepo.addTaskFromRecipe(recipe, portions, day, shift, assignedTo, prio)
+                        taskRepo.addTaskFromRecipe(recipe, portions, day, shift, assignedTo, prio, dateIso, repeatDays)
                     }
                 }
 
@@ -514,6 +544,180 @@ class LocalKitchenServer(
                         try { KitchenDayOfWeek.valueOf(it) } catch (_: Exception) { null }
                     } ?: KitchenDayOfWeek.LUN
                     taskRepo.clearCompleted(day)
+                }
+
+                "toggle_work_day" -> {
+                    val dateIso = params["dateIso"] ?: ""
+                    if (dateIso.isNotBlank()) taskRepo.toggleWorkDay(dateIso)
+                }
+
+                "set_day_event" -> {
+                    val dateIso = params["dateIso"] ?: ""
+                    val eventTitle = params["eventTitle"] ?: ""
+                    if (dateIso.isNotBlank()) taskRepo.setDayEvent(dateIso, eventTitle)
+                }
+
+                "reschedule_task" -> {
+                    val id = params["id"] ?: ""
+                    val dateIso = params["dateIso"] ?: ""
+                    val dayName = params["day"] ?: ""
+                    if (id.isNotBlank() && dateIso.isNotBlank()) {
+                        val day = try { KitchenDayOfWeek.valueOf(dayName) } catch (_: Exception) { KitchenDayOfWeek.LUN }
+                        taskRepo.rescheduleTaskToDate(id, dateIso, day)
+                    }
+                }
+
+                "reorder_tasks" -> {
+                    val fromId = params["fromId"] ?: ""
+                    val toId = params["toId"] ?: ""
+                    if (fromId.isNotBlank() && toId.isNotBlank()) {
+                        taskRepo.reorderTasks(fromId, toId)
+                    }
+                }
+
+                "reorder_recipes" -> {
+                    val fromId = params["fromId"] ?: ""
+                    val toId = params["toId"] ?: ""
+                    if (fromId.isNotBlank() && toId.isNotBlank()) {
+                        recipeRepo.reorderRecipes(fromId, toId)
+                    }
+                }
+
+                "move_recipe_category" -> {
+                    val id = params["id"] ?: ""
+                    val catName = params["category"] ?: ""
+                    val orig = recipeRepo.getRecipeById(id)
+                    if (orig != null && catName.isNotBlank()) {
+                        val cat = RecipeCategory.values().firstOrNull {
+                            it.name.equals(catName, ignoreCase = true) ||
+                                it.displayName.equals(catName, ignoreCase = true)
+                        }
+                        if (cat != null && cat != RecipeCategory.TUTTE) {
+                            recipeRepo.updateRecipe(orig.copy(category = cat))
+                        }
+                    }
+                }
+
+                "reorder_shopping" -> {
+                    val fromId = params["fromId"] ?: ""
+                    val toId = params["toId"] ?: ""
+                    if (fromId.isNotBlank() && toId.isNotBlank()) {
+                        shoppingRepo.reorderItems(fromId, toId)
+                    }
+                }
+
+                "move_shopping_category" -> {
+                    val id = params["id"] ?: ""
+                    val category = params["category"] ?: ""
+                    if (id.isNotBlank() && category.isNotBlank()) {
+                        shoppingRepo.moveItemToCategory(id, category)
+                    }
+                }
+
+                "copy_task_to_shopping" -> {
+                    val id = params["id"] ?: ""
+                    val task = taskRepo.tasks.value.find { it.id == id }
+                    if (task != null) {
+                        shoppingRepo.addItem(
+                            name = task.title,
+                            quantity = "",
+                            category = shoppingRepo.guessCategoryForName(task.title),
+                            note = "Da To-Do"
+                        )
+                    }
+                }
+
+                "copy_recipe_to_task" -> {
+                    val id = params["id"] ?: ""
+                    val dateIso = params["dateIso"]?.ifBlank { null }
+                    val dayName = params["day"] ?: ""
+                    val day = try { KitchenDayOfWeek.valueOf(dayName) } catch (_: Exception) { KitchenDayOfWeek.LUN }
+                    val recipe = recipeRepo.getRecipeById(id)
+                    if (recipe != null) {
+                        taskRepo.addTaskFromRecipe(
+                            recipe = recipe,
+                            portions = recipe.servings,
+                            day = day,
+                            shift = KitchenShift.MISE_EN_PLACE,
+                            assignedTo = "Brigata",
+                            priority = TaskPriority.MEDIA,
+                            dateIso = dateIso
+                        )
+                    }
+                }
+
+                "copy_shopping_to_task" -> {
+                    val id = params["id"] ?: ""
+                    val dateIso = params["dateIso"]?.ifBlank { null }
+                    val dayName = params["day"] ?: ""
+                    val day = try { KitchenDayOfWeek.valueOf(dayName) } catch (_: Exception) { KitchenDayOfWeek.LUN }
+                    val item = shoppingRepo.items.value.find { it.id == id }
+                    if (item != null) {
+                        val qty = if (item.quantity.isNotBlank()) " (${item.quantity})" else ""
+                        taskRepo.addTask(
+                            KitchenTask(
+                                id = UUID.randomUUID().toString(),
+                                title = "Comprare ${item.name}$qty",
+                                dayOfWeek = day,
+                                dateIso = dateIso
+                            )
+                        )
+                    }
+                }
+
+                "import_recipe_to_shopping" -> {
+                    val id = params["id"] ?: ""
+                    val recipe = recipeRepo.getRecipeById(id)
+                    if (recipe != null) {
+                        shoppingRepo.importFromRecipe(recipe, recipe.servings)
+                    }
+                }
+
+                "add_shopping_item" -> {
+                    val name = params["name"]?.trim() ?: ""
+                    if (name.isNotEmpty()) {
+                        shoppingRepo.addItem(
+                            name = name,
+                            quantity = params["quantity"] ?: "",
+                            category = params["category"]?.ifBlank { ShoppingCategory.ALTRO.displayName } ?: ShoppingCategory.ALTRO.displayName,
+                            note = params["note"] ?: "",
+                            sourceRecipeTitle = params["sourceRecipeTitle"]?.ifBlank { null }
+                        )
+                    }
+                }
+
+                "edit_shopping_item" -> {
+                    val id = params["id"] ?: ""
+                    val existing = shoppingRepo.items.value.find { it.id == id }
+                    val name = params["name"]?.trim() ?: existing?.name ?: ""
+                    if (existing != null && name.isNotEmpty()) {
+                        shoppingRepo.updateItem(
+                            existing.copy(
+                                name = name,
+                                quantity = params["quantity"] ?: existing.quantity,
+                                category = params["category"]?.ifBlank { existing.category } ?: existing.category,
+                                note = params["note"] ?: existing.note
+                            )
+                        )
+                    }
+                }
+
+                "toggle_shopping_item" -> {
+                    val id = params["id"] ?: ""
+                    if (id.isNotBlank()) shoppingRepo.toggleChecked(id)
+                }
+
+                "delete_shopping_item" -> {
+                    val id = params["id"] ?: ""
+                    if (id.isNotBlank()) shoppingRepo.deleteItem(id)
+                }
+
+                "clear_checked_shopping" -> {
+                    shoppingRepo.clearChecked()
+                }
+
+                "clear_all_shopping" -> {
+                    shoppingRepo.clearAll()
                 }
 
                 "add_recipe_txt" -> {
@@ -892,6 +1096,8 @@ class LocalKitchenServer(
                     append("\"stationKey\":${quote(t.station.name)},")
                     append("\"day\":${quote(t.dayOfWeek.name)},")
                     append("\"dayFull\":${quote(t.dayOfWeek.fullName)},")
+                    append("\"dateIso\":${if (!t.dateIso.isNullOrBlank()) quote(t.dateIso) else "null"},")
+                    append("\"repeatDays\":[${t.repeatDays.joinToString(",") { quote(it.name) }}],")
                     append("\"shift\":${quote(t.shift.displayName)},")
                     append("\"shiftKey\":${quote(t.shift.name)},")
                     append("\"minutes\":${t.estimatedMinutes},")
@@ -900,7 +1106,29 @@ class LocalKitchenServer(
                     append("\"priorityKey\":${quote(t.priority.name)},")
                     append("\"portions\":${t.portions},")
                     append("\"notes\":${quote(t.notes)},")
-                    append("\"completed\":${t.isCompleted}")
+                    append("\"completed\":${t.isCompleted},")
+                    append("\"completedAt\":${t.completedAt ?: "null"}")
+                    append("}")
+                }
+            })
+            append("],")
+            append("\"calendarDays\":{")
+            append(taskRepo.calendarDays.value.entries.joinToString(",") { (k, v) ->
+                "${quote(k)}:{\"dateIso\":${quote(v.dateIso)},\"isWorkDay\":${v.isWorkDay},\"eventTitle\":${quote(v.eventTitle)}}"
+            })
+            append("},")
+            append("\"shoppingItems\":[")
+            append(shoppingRepo.items.value.joinToString(",") { s ->
+                buildString {
+                    append("{")
+                    append("\"id\":${quote(s.id)},")
+                    append("\"name\":${quote(s.name)},")
+                    append("\"quantity\":${quote(s.quantity)},")
+                    append("\"category\":${quote(s.category)},")
+                    append("\"note\":${quote(s.note)},")
+                    append("\"checked\":${s.checked},")
+                    append("\"sourceRecipeTitle\":${if (!s.sourceRecipeTitle.isNullOrBlank()) quote(s.sourceRecipeTitle) else "null"},")
+                    append("\"createdAt\":${s.createdAt}")
                     append("}")
                 }
             })

@@ -26,8 +26,10 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,12 +38,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.PlusJakartaSans
@@ -68,24 +74,35 @@ fun RicetteBottomBar(
     currentTab: MainNavigationTab,
     onTabSelected: (MainNavigationTab) -> Unit,
     pendingTasksCount: Int = 0,
+    pendingShoppingCount: Int = 0,
     applyNavigationBarsPadding: Boolean = true,
+    dragController: GlobalDragController? = null,
     modifier: Modifier = Modifier
 ) {
+    val activeDrag = dragController?.activePayload
+    val hoveredTab = dragController?.hoveredTab
+
     val items = listOf(
         NavItem(
+            tab = MainNavigationTab.PLANNER,
+            title = "To-Do",
+            testTagSuffix = "to-do linea",
+            activeIcon = Icons.Filled.CalendarMonth,
+            inactiveIcon = Icons.Outlined.CalendarMonth
+        ),
+        NavItem(
             tab = MainNavigationTab.RECIPES,
-            title = "Ricette",
+            title = "Ricettario",
             testTagSuffix = "ricettario",
             activeIcon = Icons.AutoMirrored.Filled.MenuBook,
             inactiveIcon = Icons.AutoMirrored.Outlined.MenuBook
         ),
         NavItem(
-            tab = MainNavigationTab.PLANNER,
-            title = "To-Do Linea",
-            testTagSuffix = "to-do linea",
-            activeIcon = Icons.Filled.CalendarMonth,
-            inactiveIcon = Icons.Outlined.CalendarMonth,
-            badgeCount = pendingTasksCount
+            tab = MainNavigationTab.SHOPPING,
+            title = "Lista spesa",
+            testTagSuffix = "lista spesa",
+            activeIcon = Icons.Filled.ShoppingCart,
+            inactiveIcon = Icons.Outlined.ShoppingCart
         ),
         NavItem(
             tab = MainNavigationTab.SERVER_TOOLS,
@@ -110,8 +127,8 @@ fun RicetteBottomBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .border(
-                    width = 1.dp,
-                    color = RicetteCardBorder,
+                    width = if (activeDrag != null) 1.5.dp else 1.dp,
+                    color = if (activeDrag != null) RicetteGreenPrimary.copy(alpha = 0.55f) else RicetteCardBorder,
                     shape = RoundedCornerShape(26.dp)
                 )
         ) {
@@ -119,23 +136,36 @@ fun RicetteBottomBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(66.dp)
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 items.forEach { item ->
                     val isSelected = item.tab == currentTab
+                    val isValidTarget = activeDrag != null && isValidDropTab(activeDrag, item.tab)
+                    val isHoveredTarget = hoveredTab == item.tab && isValidTarget
+                    val dropHint = if (isValidTarget) dropHintForTab(activeDrag, item.tab) else null
                     val interactionSource = remember { MutableInteractionSource() }
                     val pillColor by animateColorAsState(
-                        targetValue = if (isSelected) RicetteGreenTint else Color.Transparent,
+                        targetValue = when {
+                            isHoveredTarget -> RicetteGreenPrimary.copy(alpha = 0.34f)
+                            isValidTarget -> RicetteGreenTint
+                            isSelected -> RicetteGreenTint
+                            else -> Color.Transparent
+                        },
                         label = "navPill"
                     )
                     val iconColor by animateColorAsState(
-                        targetValue = if (isSelected) RicetteGreenPrimary else RicetteTextMuted,
+                        targetValue = if (isSelected || isValidTarget) RicetteGreenPrimary else RicetteTextMuted,
                         label = "navIcon"
                     )
                     val navScale by animateFloatAsState(
-                        targetValue = if (isSelected) 1.05f else 1.0f,
+                        targetValue = when {
+                            isHoveredTarget -> 1.1f
+                            isValidTarget -> 1.04f
+                            isSelected -> 1.05f
+                            else -> 1.0f
+                        },
                         animationSpec = spring(
                             dampingRatio = Spring.DampingRatioMediumBouncy,
                             stiffness = Spring.StiffnessMediumLow
@@ -148,6 +178,10 @@ fun RicetteBottomBar(
                         modifier = Modifier
                             .weight(1f)
                             .height(54.dp)
+                            .onGloballyPositioned { coords ->
+                                dragController?.tabBounds?.put(item.tab, coords.boundsInRoot())
+                            }
+                            .alpha(if (activeDrag != null && !isValidTarget) 0.38f else 1f)
                             .graphicsLayer {
                                 scaleX = navScale
                                 scaleY = navScale
@@ -155,7 +189,19 @@ fun RicetteBottomBar(
                             .clip(RoundedCornerShape(20.dp))
                             .background(pillColor)
                             .then(
-                                if (isSelected) {
+                                if (isHoveredTarget) {
+                                    Modifier.border(
+                                        2.dp,
+                                        RicetteGreenPrimary,
+                                        RoundedCornerShape(20.dp)
+                                    )
+                                } else if (isValidTarget) {
+                                    Modifier.border(
+                                        1.2.dp,
+                                        RicetteGreenPrimary.copy(alpha = 0.7f),
+                                        RoundedCornerShape(20.dp)
+                                    )
+                                } else if (isSelected) {
                                     Modifier.border(
                                         1.dp,
                                         RicetteGreenPrimary.copy(alpha = 0.4f),
@@ -176,12 +222,12 @@ fun RicetteBottomBar(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = if (isSelected) item.activeIcon else item.inactiveIcon,
+                                    imageVector = if (isSelected || isHoveredTarget) item.activeIcon else item.inactiveIcon,
                                     contentDescription = item.title,
                                     tint = iconColor,
                                     modifier = Modifier.size(20.dp)
                                 )
-                                if (item.badgeCount > 0) {
+                                if (item.badgeCount > 0 && !isValidTarget) {
                                     Box(
                                         modifier = Modifier
                                             .align(Alignment.TopEnd)
@@ -203,11 +249,17 @@ fun RicetteBottomBar(
                             }
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = item.title,
+                                text = dropHint ?: item.title,
                                 fontFamily = PlusJakartaSans,
-                                color = if (isSelected) RicetteTextPrimary else RicetteTextMuted,
-                                fontSize = 11.sp,
-                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold
+                                color = when {
+                                    isHoveredTarget || isValidTarget -> RicetteGreenPrimary
+                                    isSelected -> RicetteTextPrimary
+                                    else -> RicetteTextMuted
+                                },
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                fontWeight = if (isSelected || isValidTarget) FontWeight.ExtraBold else FontWeight.SemiBold
                             )
                         }
                     }

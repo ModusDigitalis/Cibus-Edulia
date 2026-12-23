@@ -1,13 +1,19 @@
 package com.example.model
 
-enum class KitchenDayOfWeek(val shortName: String, val fullName: String) {
-    LUN("Lun", "Lunedì"),
-    MAR("Mar", "Martedì"),
-    MER("Mer", "Mercoledì"),
-    GIO("Gio", "Giovedì"),
-    VEN("Ven", "Venerdì"),
-    SAB("Sab", "Sabato"),
-    DOM("Dom", "Domenica")
+enum class KitchenDayOfWeek(val shortName: String, val initial: String, val fullName: String) {
+    LUN("Lun", "L", "Lunedì"),
+    MAR("Mar", "M", "Martedì"),
+    MER("Mer", "M", "Mercoledì"),
+    GIO("Gio", "G", "Giovedì"),
+    VEN("Ven", "V", "Venerdì"),
+    SAB("Sab", "S", "Sabato"),
+    DOM("Dom", "D", "Domenica")
+}
+
+enum class PlannerScope(val label: String) {
+    GIORNO("Giorno"),
+    SETTIMANA("Settimana"),
+    MESE("Mese")
 }
 
 enum class KitchenShift(val displayName: String) {
@@ -31,12 +37,47 @@ data class KitchenTask(
     val recipeId: String? = null,
     val portions: Int = 1,
     val dayOfWeek: KitchenDayOfWeek = KitchenDayOfWeek.LUN,
+    val dateIso: String? = null,
+    val repeatDays: Set<KitchenDayOfWeek> = emptySet(),
     val shift: KitchenShift = KitchenShift.MISE_EN_PLACE,
     val station: KitchenStation = KitchenStation.TUTTE,
     val priority: TaskPriority = TaskPriority.MEDIA,
     val assignedTo: String = "Brigata",
     val estimatedMinutes: Int = 30,
     val isCompleted: Boolean = false,
+    val completedAt: Long? = null,
     val notes: String = "",
     val createdAt: Long = System.currentTimeMillis()
+) {
+    fun matchesDate(targetDateIso: String, targetDay: KitchenDayOfWeek): Boolean {
+        return when {
+            repeatDays.isNotEmpty() -> targetDay in repeatDays
+            !dateIso.isNullOrBlank() -> dateIso == targetDateIso
+            else -> dayOfWeek == targetDay
+        }
+    }
+
+    val isRecurring: Boolean get() = repeatDays.isNotEmpty()
+}
+
+data class CalendarDayEntry(
+    val dateIso: String,
+    val isWorkDay: Boolean = true,
+    val eventTitle: String = ""
+)
+
+data class NamedKitchenTimer(
+    val id: String,
+    val label: String,
+    val totalSeconds: Int,
+    val remainingSeconds: Int,
+    val isRunning: Boolean = false,
+    val isFinished: Boolean = false,
+    val endEpochMs: Long = 0L
+)
+
+data class TimerPreset(
+    val id: String,
+    val label: String,
+    val minutes: Int
 )

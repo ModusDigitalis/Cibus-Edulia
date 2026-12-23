@@ -7,7 +7,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -59,12 +58,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import android.widget.Toast
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ui.components.DragPayload
+import com.example.ui.components.GlobalDragController
+import com.example.ui.components.GlobalDragOverlayPill
 import com.example.ui.components.KitchenToolsBottomSheet
+import com.example.ui.components.LocalGlobalDragController
 import com.example.ui.components.RicetteBottomBar
 import com.example.ui.screens.AddEditRecipeScreen
 import com.example.ui.screens.HomeScreen
@@ -72,6 +82,7 @@ import com.example.ui.screens.LocalServerScreen
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.RecipeDetailScreen
 import com.example.ui.screens.ScannerScreen
+import com.example.ui.screens.ShoppingListScreen
 import com.example.ui.screens.TablesScreen
 import com.example.ui.screens.TxtDialogMode
 import com.example.ui.screens.TxtImportExportDialog
@@ -164,6 +175,10 @@ fun RicetteApp(
     val recipes by viewModel.filteredRecipes.collectAsState()
     val allRecipes by viewModel.allRecipes.collectAsState()
     val tasks by viewModel.tasks.collectAsState()
+    val calendarDays by viewModel.calendarDays.collectAsState()
+    val namedTimers by viewModel.namedTimers.collectAsState()
+    val timerPresets by viewModel.timerPresets.collectAsState()
+    val shoppingItems by viewModel.shoppingItems.collectAsState()
     val settings by viewModel.settings.collectAsState()
 
     val selectedCategory by viewModel.selectedCategory.collectAsState()
@@ -208,14 +223,75 @@ fun RicetteApp(
         BackHandler { isScannerOpen = false }
     } else if (isProfileOpen) {
         BackHandler { isProfileOpen = false }
-    } else if (activeTab != MainNavigationTab.RECIPES) {
-        BackHandler { viewModel.selectTab(MainNavigationTab.RECIPES) }
+    } else if (activeTab != MainNavigationTab.PLANNER) {
+        BackHandler { viewModel.selectTab(MainNavigationTab.PLANNER) }
     }
 
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val dragController = remember { GlobalDragController() }
+
+    LaunchedEffect(dragController, context, haptic) {
+        dragController.onHapticTick = {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+        dragController.onCrossTabDrop = { targetTab, payload ->
+            when (payload) {
+                is DragPayload.TaskDrag -> when (targetTab) {
+                    MainNavigationTab.SHOPPING -> {
+                        viewModel.copyTaskToShopping(payload.task)
+                        Toast.makeText(context, "Aggiunto in Lista spesa", Toast.LENGTH_SHORT).show()
+                    }
+                    MainNavigationTab.RECIPES -> {
+                        viewModel.copyTaskToNewRecipe(payload.task)
+                        Toast.makeText(context, "Nuova ricetta precompilata", Toast.LENGTH_SHORT).show()
+                    }
+                    else -> {}
+                }
+                is DragPayload.RecipeDrag -> when (targetTab) {
+                    MainNavigationTab.SHOPPING -> {
+                        val added = viewModel.importShoppingFromRecipe(payload.recipe, payload.recipe.servings)
+                        val msg = if (added > 0) "$added ingredienti copiati in Lista spesa" else "Ingredienti già presenti / uniti"
+                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                    }
+                    MainNavigationTab.PLANNER -> {
+                        viewModel.copyRecipeToTask(payload.recipe)
+                        Toast.makeText(context, "Aggiunta al To-Do", Toast.LENGTH_SHORT).show()
+                    }
+                    else -> {}
+                }
+                is DragPayload.ShoppingDrag -> when (targetTab) {
+                    MainNavigationTab.PLANNER -> {
+                        viewModel.copyShoppingItemToTask(payload.item)
+                        Toast.makeText(context, "Aggiunto al To-Do", Toast.LENGTH_SHORT).show()
+                    }
+                    else -> {}
+                }
+                is DragPayload.IngredientDrag -> when (targetTab) {
+                    MainNavigationTab.SHOPPING -> {
+                        viewModel.copyIngredientToShopping(
+                            name = payload.name,
+                            amount = payload.amount,
+                            unit = payload.unit,
+                            note = payload.note,
+                            sourceRecipeTitle = payload.sourceRecipeTitle
+                        )
+                        Toast.makeText(context, "${payload.name} copiato in Lista spesa", Toast.LENGTH_SHORT).show()
+                    }
+                    else -> {}
+                }
+            }
+        }
+    }
+
+    CompositionLocalProvider(LocalGlobalDragController provides dragController) {
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(RicetteDarkBg)
+            .onGloballyPositioned { coords ->
+                dragController.rootOrigin = coords.positionInRoot()
+            }
     ) {
         Scaffold(
             bottomBar = {
@@ -223,7 +299,7 @@ fun RicetteApp(
                     RicetteBottomBar(
                         currentTab = activeTab,
                         onTabSelected = { tab -> viewModel.selectTab(tab) },
-                        pendingTasksCount = tasks.count { !it.isCompleted }
+                        dragController = dragController
                     )
                 }
             },
@@ -275,6 +351,9 @@ fun RicetteApp(
                             },
                             onEditRecipe = { recipe ->
                                 viewModel.openEditRecipe(recipe)
+                            },
+                            onUpdateRecipe = { updated ->
+                                viewModel.updateRecipe(updated)
                             },
                             onDuplicateRecipe = { id ->
                                 viewModel.duplicateRecipe(id)
@@ -355,6 +434,8 @@ fun RicetteApp(
                                     onEditRecipe = { recipe -> viewModel.openEditRecipe(recipe) },
                                     onDuplicateRecipe = { id -> viewModel.duplicateRecipe(id) },
                                     onDeleteRecipe = { id -> viewModel.deleteRecipe(id) },
+                                    onReorderRecipes = { fromId, toId -> viewModel.reorderRecipes(fromId, toId) },
+                                    onChangeRecipeCategory = { id, cat -> viewModel.changeRecipeCategory(id, cat) },
                                     onPlanRecipeInLine = { recipe -> viewModel.openRecipeDetail(recipe.id) },
                                     onMoveCategoryOrder = { from, to -> viewModel.moveCategoryOrder(from, to) },
                                     onSyncRemoteServer = { ip, onPrompt, onError ->
@@ -367,17 +448,42 @@ fun RicetteApp(
                             MainNavigationTab.PLANNER -> {
                                 WeeklyPlannerScreen(
                                     tasks = tasks,
-                                    recipes = allRecipes,
+                                    calendarDays = calendarDays,
                                     onToggleTask = { viewModel.toggleTask(it) },
                                     onDeleteTask = { viewModel.deleteTask(it) },
                                     onAddTask = { viewModel.addKitchenTask(it) },
-                                    onAddTaskFromRecipe = { recipe, portions, day, shift, assignedTo, priority ->
-                                        viewModel.addTaskFromRecipe(recipe, portions, day, shift, assignedTo, priority)
-                                    },
-                                    onExportPlanTxt = { viewModel.generateWeeklyPlanTxt() },
                                     onUpdateTask = { viewModel.updateTask(it) },
-                                    onClearCompletedTasks = { day -> viewModel.clearCompletedTasks(day) },
-                                    onOpenRecipe = { recipeId -> viewModel.openRecipeDetail(recipeId) }
+                                    onRescheduleTask = { id, dateIso, day ->
+                                        viewModel.rescheduleTaskToDate(id, dateIso, day)
+                                    },
+                                    onReorderTasks = { fromId, toId -> viewModel.reorderTasks(fromId, toId) },
+                                    onSelectedDateChanged = { dateIso -> viewModel.setSelectedPlannerDateIso(dateIso) },
+                                    onToggleWorkDay = { dateIso -> viewModel.toggleWorkDay(dateIso) },
+                                    onSetDayEvent = { dateIso, title -> viewModel.setDayEvent(dateIso, title) }
+                                )
+                            }
+
+                            MainNavigationTab.SHOPPING -> {
+                                ShoppingListScreen(
+                                    items = shoppingItems,
+                                    recipes = allRecipes,
+                                    onAddItem = { name, qty, cat, note ->
+                                        viewModel.addShoppingItem(name, qty, cat, note)
+                                    },
+                                    onUpdateItem = { viewModel.updateShoppingItem(it) },
+                                    onToggleItem = { viewModel.toggleShoppingItem(it) },
+                                    onDeleteItem = { viewModel.deleteShoppingItem(it) },
+                                    onReorderItems = { fromId, toId -> viewModel.reorderShoppingItems(fromId, toId) },
+                                    onMoveItemToCategory = { id, cat -> viewModel.moveShoppingItemToCategory(id, cat) },
+                                    onClearChecked = { viewModel.clearCheckedShoppingItems() },
+                                    onClearAll = { viewModel.clearAllShoppingItems() },
+                                    onImportFromRecipe = { recipe, servings ->
+                                        viewModel.importShoppingFromRecipe(recipe, servings)
+                                    },
+                                    onImportFromPlanner = { onlyPending ->
+                                        viewModel.importShoppingFromPlanner(onlyPending)
+                                    },
+                                    onExportTxt = { viewModel.exportShoppingTxt() }
                                 )
                             }
 
@@ -391,9 +497,9 @@ fun RicetteApp(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         val tabs = listOf(
-                                            Triple("SETTINGS", "Impostazioni", Icons.Outlined.Tune),
-                                            Triple("SERVER", "iOS & GitHub", Icons.Outlined.Dns),
-                                            Triple("TABELLE", "Calcolatori", Icons.Outlined.Calculate)
+                                            Triple("SETTINGS", "Aspetto", Icons.Outlined.Tune),
+                                            Triple("SERVER", "Rete", Icons.Outlined.Dns),
+                                            Triple("TABELLE", "Calcoli", Icons.Outlined.Calculate)
                                         )
                                         tabs.forEach { (key, label, icon) ->
                                             val isSel = toolsSubTab == key
@@ -496,53 +602,49 @@ fun RicetteApp(
                 }
                 }
 
-                // iOS Sky-Blue Squircle Timer FAB (.blue-fab)
-                if (selectedRecipe == null && !showAddRecipeDialog && !isScannerOpen) {
-                    val isTimerActive = timerState.totalSeconds > 0 && (timerState.isRunning || timerState.isFinished)
-                    val mins = timerState.remainingSeconds / 60
-                    val secs = timerState.remainingSeconds % 60
-                    val timeLabel = String.format("%02d:%02d", mins, secs)
-
+                // Restored Floating Blue Timer FAB (opens classic single quick timer)
+                val showFloatingTimerFab = selectedRecipe == null &&
+                    !showAddRecipeDialog &&
+                    editingRecipe == null &&
+                    !isScannerOpen &&
+                    !isProfileOpen
+                if (showFloatingTimerFab) {
+                    val isTimerActive = timerState.isRunning || timerState.isFinished
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(end = 18.dp, bottom = 14.dp)
+                            .size(56.dp)
+                            .shadow(10.dp, RoundedCornerShape(18.dp))
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(
+                                when {
+                                    timerState.isFinished -> Color(0xFFEF4444)
+                                    isTimerActive -> RicetteGreenPrimary
+                                    else -> RicetteBlueFab
+                                }
+                            )
+                            .clickable { viewModel.openKitchenTools() }
+                            .testTag("blue_kitchen_tools_fab"),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .height(52.dp)
-                                .shadow(14.dp, RoundedCornerShape(18.dp))
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(
-                                    brush = if (timerState.isFinished) {
-                                        Brush.linearGradient(listOf(Color(0xFFEF4444), Color(0xFFB91C1C)))
-                                    } else {
-                                        Brush.linearGradient(listOf(Color(0xFF38BDF8), Color(0xFF0284C7)))
-                                    }
-                                )
-                                .clickable { viewModel.openKitchenTools() }
-                                .animateContentSize()
-                                .padding(horizontal = if (isTimerActive) 16.dp else 15.dp)
-                                .testTag("blue_kitchen_tools_fab"),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
+                        if (isTimerActive && timerState.remainingSeconds > 0) {
+                            val mins = timerState.remainingSeconds / 60
+                            val secs = timerState.remainingSeconds % 60
+                            Text(
+                                text = String.format(java.util.Locale.US, "%d:%02d", mins, secs),
+                                fontFamily = JetBrainsMono,
+                                color = Color.Black,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                        } else {
                             Icon(
                                 imageVector = Icons.Outlined.Timer,
-                                contentDescription = "Timer & Utilità Rapide",
-                                tint = if (timerState.isFinished) Color.White else Color.Black,
-                                modifier = Modifier.size(24.dp)
+                                contentDescription = "Timer",
+                                tint = Color.Black,
+                                modifier = Modifier.size(26.dp)
                             )
-                            if (isTimerActive) {
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = timeLabel,
-                                    fontFamily = JetBrainsMono,
-                                    color = if (timerState.isFinished) Color.White else Color.Black,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 14.sp
-                                )
-                            }
                         }
                     }
                 }
@@ -632,5 +734,7 @@ fun RicetteApp(
                 containerColor = RicetteCardBg
             )
         }
+        GlobalDragOverlayPill(controller = dragController)
+    }
     }
 }

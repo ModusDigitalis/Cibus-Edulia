@@ -17,6 +17,7 @@ import coil.compose.AsyncImage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -69,12 +70,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.components.ConfirmDeleteDialog
+import com.example.ui.components.GmailSwipeContainer
 import androidx.compose.foundation.horizontalScroll
 import com.example.model.Allergen
 import com.example.model.KitchenStation
@@ -174,6 +184,15 @@ fun AddEditRecipeScreen(
     var ingEditAmount by remember { mutableStateOf("") }
     var ingEditUnit by remember { mutableStateOf("") }
     var ingEditNote by remember { mutableStateOf("") }
+
+    var pendingDeleteIngIndex by remember { mutableStateOf<Int?>(null) }
+    var pendingDeleteStepIndex by remember { mutableStateOf<Int?>(null) }
+    val ingRowBounds = remember { androidx.compose.runtime.mutableStateMapOf<Int, Rect>() }
+    var draggedIngIndex by remember { mutableStateOf<Int?>(null) }
+    var hoveredIngIndex by remember { mutableStateOf<Int?>(null) }
+    val stepRowBounds = remember { androidx.compose.runtime.mutableStateMapOf<Int, Rect>() }
+    var draggedStepIndex by remember { mutableStateOf<Int?>(null) }
+    var hoveredStepIndex by remember { mutableStateOf<Int?>(null) }
 
     var showFullTextModal by remember { mutableStateOf(false) }
     var fullTextRecipeContent by remember { mutableStateOf("") }
@@ -682,64 +701,78 @@ fun AddEditRecipeScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             ingredients.forEachIndexed { index, ing ->
-                Row(
+                var rowOrigin by remember(index, ing.name) { mutableStateOf(Offset.Zero) }
+                var ptr by remember(index, ing.name) { mutableStateOf(Offset.Zero) }
+                val isDragging = draggedIngIndex == index
+                val isDropTarget = hoveredIngIndex == index && draggedIngIndex != null && draggedIngIndex != index
+
+                GmailSwipeContainer(
+                    itemKey = "edit_ing_${index}_${ing.name}",
+                    cornerRadius = 12.dp,
+                    onSwipeEdit = {
+                        editingIngredientIndex = index
+                        ingEditName = ing.name
+                        ingEditAmount = if (ing.amount % 1.0 == 0.0) ing.amount.toInt().toString() else ing.amount.toString()
+                        ingEditUnit = ing.unit
+                        ingEditNote = ing.note ?: ""
+                    },
+                    onSwipeDeleteRequest = { pendingDeleteIngIndex = index },
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("• ${ing.name}", color = RicetteTextPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                    Text("${if (ing.amount % 1.0 == 0.0) ing.amount.toInt() else ing.amount} ${ing.unit}", color = RicetteGreenPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    if (ingredients.size > 1) {
-                        Icon(
-                            imageVector = Icons.Default.KeyboardArrowUp,
-                            contentDescription = "Sposta su",
-                            tint = if (index > 0) RicetteTextSecondary else RicetteTextMuted.copy(alpha = 0.35f),
-                            modifier = Modifier
-                                .size(20.dp)
-                                .clickable(enabled = index > 0) {
-                                    val item = ingredients.removeAt(index)
-                                    ingredients.add(index - 1, item)
-                                }
-                        )
-                        Icon(
-                            imageVector = Icons.Default.KeyboardArrowDown,
-                            contentDescription = "Sposta giù",
-                            tint = if (index < ingredients.lastIndex) RicetteTextSecondary else RicetteTextMuted.copy(alpha = 0.35f),
-                            modifier = Modifier
-                                .size(20.dp)
-                                .clickable(enabled = index < ingredients.lastIndex) {
-                                    val item = ingredients.removeAt(index)
-                                    ingredients.add(index + 1, item)
-                                }
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                    }
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = "Modifica ingrediente",
-                        tint = RicetteGreenPrimary,
-                        modifier = Modifier
-                            .size(20.dp)
-                            .clickable {
-                                editingIngredientIndex = index
-                                ingEditName = ing.name
-                                ingEditAmount = if (ing.amount % 1.0 == 0.0) ing.amount.toInt().toString() else ing.amount.toString()
-                                ingEditUnit = ing.unit
-                                ingEditNote = ing.note ?: ""
+                        .padding(vertical = 3.dp)
+                        .onGloballyPositioned { coords ->
+                            rowOrigin = coords.positionInRoot()
+                            ingRowBounds[index] = coords.boundsInRoot()
+                        }
+                ) { swipeMod ->
+                    Row(
+                        modifier = swipeMod
+                            .fillMaxWidth()
+                            .alpha(if (isDragging) 0.4f else 1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(RicetteCardBg)
+                            .border(
+                                width = if (isDropTarget) 2.dp else 1.dp,
+                                color = if (isDropTarget) RicetteGreenPrimary else RicetteCardBorder,
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            .pointerInput(index, ingredients.size) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = { start ->
+                                        ptr = start
+                                        draggedIngIndex = index
+                                    },
+                                    onDrag = { change, amount ->
+                                        change.consume()
+                                        ptr += amount
+                                        val rootPt = rowOrigin + ptr
+                                        hoveredIngIndex = ingRowBounds.entries.firstOrNull { (i, r) ->
+                                            i != index && r.contains(rootPt)
+                                        }?.key
+                                    },
+                                    onDragEnd = {
+                                        val from = draggedIngIndex
+                                        val to = hoveredIngIndex
+                                        if (from != null && to != null && from != to && from in ingredients.indices && to in ingredients.indices) {
+                                            val item = ingredients.removeAt(from)
+                                            ingredients.add(to, item)
+                                        }
+                                        draggedIngIndex = null
+                                        hoveredIngIndex = null
+                                    },
+                                    onDragCancel = {
+                                        draggedIngIndex = null
+                                        hoveredIngIndex = null
+                                    }
+                                )
                             }
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = "Rimuovi ingrediente",
-                        tint = RicetteTextMuted,
-                        modifier = Modifier
-                            .size(20.dp)
-                            .clickable { ingredients.removeAt(index) }
-                    )
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(ing.name, color = RicetteTextPrimary, fontSize = 14.5.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("${if (ing.amount % 1.0 == 0.0) ing.amount.toInt() else ing.amount} ${ing.unit}", color = RicetteGreenPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
 
@@ -901,76 +934,120 @@ fun AddEditRecipeScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             steps.forEachIndexed { index, step ->
-                Row(
+                var rowOrigin by remember(index, step.instruction) { mutableStateOf(Offset.Zero) }
+                var ptr by remember(index, step.instruction) { mutableStateOf(Offset.Zero) }
+                val isDragging = draggedStepIndex == index
+                val isDropTarget = hoveredStepIndex == index && draggedStepIndex != null && draggedStepIndex != index
+
+                GmailSwipeContainer(
+                    itemKey = "edit_step_${index}_${step.instruction.take(12)}",
+                    cornerRadius = 12.dp,
+                    onSwipeEdit = {
+                        editingStepIndex = index
+                        stepEditInstruction = step.instruction
+                        stepEditTimer = step.timerMinutes?.toString() ?: ""
+                    },
+                    onSwipeDeleteRequest = { pendingDeleteStepIndex = index },
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Text("${index + 1}. ${step.instruction}", color = RicetteTextSecondary, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                    if (step.timerMinutes != null && step.timerMinutes > 0) {
-                        Text("${step.timerMinutes}m", color = RicetteGreenPrimary, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
-                    }
-                    Spacer(modifier = Modifier.width(4.dp))
-                    if (steps.size > 1) {
-                        Icon(
-                            imageVector = Icons.Default.KeyboardArrowUp,
-                            contentDescription = "Sposta passaggio su",
-                            tint = if (index > 0) RicetteTextSecondary else RicetteTextMuted.copy(alpha = 0.35f),
-                            modifier = Modifier
-                                .size(20.dp)
-                                .clickable(enabled = index > 0) {
-                                    val item = steps.removeAt(index)
-                                    steps.add(index - 1, item)
-                                    val reindexed = steps.mapIndexed { idx, s -> s.copy(stepNumber = idx + 1) }
-                                    steps.clear()
-                                    steps.addAll(reindexed)
-                                }
-                        )
-                        Icon(
-                            imageVector = Icons.Default.KeyboardArrowDown,
-                            contentDescription = "Sposta passaggio giù",
-                            tint = if (index < steps.lastIndex) RicetteTextSecondary else RicetteTextMuted.copy(alpha = 0.35f),
-                            modifier = Modifier
-                                .size(20.dp)
-                                .clickable(enabled = index < steps.lastIndex) {
-                                    val item = steps.removeAt(index)
-                                    steps.add(index + 1, item)
-                                    val reindexed = steps.mapIndexed { idx, s -> s.copy(stepNumber = idx + 1) }
-                                    steps.clear()
-                                    steps.addAll(reindexed)
-                                }
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                    }
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = "Modifica passaggio",
-                        tint = RicetteGreenPrimary,
-                        modifier = Modifier
-                            .size(20.dp)
-                            .clickable {
-                                editingStepIndex = index
-                                stepEditInstruction = step.instruction
-                                stepEditTimer = step.timerMinutes?.toString() ?: ""
+                        .padding(vertical = 3.dp)
+                        .onGloballyPositioned { coords ->
+                            rowOrigin = coords.positionInRoot()
+                            stepRowBounds[index] = coords.boundsInRoot()
+                        }
+                ) { swipeMod ->
+                    Row(
+                        modifier = swipeMod
+                            .fillMaxWidth()
+                            .alpha(if (isDragging) 0.4f else 1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(RicetteCardBg)
+                            .border(
+                                width = if (isDropTarget) 2.dp else 1.dp,
+                                color = if (isDropTarget) RicetteGreenPrimary else RicetteCardBorder,
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            .pointerInput(index, steps.size) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = { start ->
+                                        ptr = start
+                                        draggedStepIndex = index
+                                    },
+                                    onDrag = { change, amount ->
+                                        change.consume()
+                                        ptr += amount
+                                        val rootPt = rowOrigin + ptr
+                                        hoveredStepIndex = stepRowBounds.entries.firstOrNull { (i, r) ->
+                                            i != index && r.contains(rootPt)
+                                        }?.key
+                                    },
+                                    onDragEnd = {
+                                        val from = draggedStepIndex
+                                        val to = hoveredStepIndex
+                                        if (from != null && to != null && from != to && from in steps.indices && to in steps.indices) {
+                                            val item = steps.removeAt(from)
+                                            steps.add(to, item)
+                                            val reindexed = steps.mapIndexed { idx, s -> s.copy(stepNumber = idx + 1) }
+                                            steps.clear()
+                                            steps.addAll(reindexed)
+                                        }
+                                        draggedStepIndex = null
+                                        hoveredStepIndex = null
+                                    },
+                                    onDragCancel = {
+                                        draggedStepIndex = null
+                                        hoveredStepIndex = null
+                                    }
+                                )
                             }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Text("${index + 1}. ${step.instruction}", color = RicetteTextSecondary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        if (step.timerMinutes != null && step.timerMinutes > 0) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("${step.timerMinutes}m", color = RicetteGreenPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+
+            pendingDeleteIngIndex?.let { idx ->
+                val target = ingredients.getOrNull(idx)
+                if (target != null) {
+                    ConfirmDeleteDialog(
+                        title = "Eliminare?",
+                        message = "Eliminare ingrediente \"${target.name}\"?",
+                        onDismiss = { pendingDeleteIngIndex = null },
+                        onConfirm = {
+                            if (idx in ingredients.indices) ingredients.removeAt(idx)
+                            pendingDeleteIngIndex = null
+                        }
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = "Rimuovi passaggio",
-                        tint = RicetteTextMuted,
-                        modifier = Modifier
-                            .size(20.dp)
-                            .clickable {
-                                steps.removeAt(index)
-                                // Re-index
-                                val updated = steps.mapIndexed { idx, s -> s.copy(stepNumber = idx + 1) }
+                } else {
+                    pendingDeleteIngIndex = null
+                }
+            }
+
+            pendingDeleteStepIndex?.let { idx ->
+                val target = steps.getOrNull(idx)
+                if (target != null) {
+                    ConfirmDeleteDialog(
+                        title = "Eliminare?",
+                        message = "Eliminare passaggio ${idx + 1}?",
+                        onDismiss = { pendingDeleteStepIndex = null },
+                        onConfirm = {
+                            if (idx in steps.indices) {
+                                steps.removeAt(idx)
+                                val updated = steps.mapIndexed { i, s -> s.copy(stepNumber = i + 1) }
                                 steps.clear()
                                 steps.addAll(updated)
                             }
+                            pendingDeleteStepIndex = null
+                        }
                     )
+                } else {
+                    pendingDeleteStepIndex = null
                 }
             }
 

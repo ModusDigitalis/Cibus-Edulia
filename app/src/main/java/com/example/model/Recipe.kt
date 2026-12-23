@@ -39,6 +39,7 @@ enum class RecipeCategory(val displayName: String) {
 }
 
 enum class SortOption(val displayName: String) {
+    MANUALE("Ordina: manuale"),
     RECENTI("Ordina: recenti"),
     ALFABETICO("Ordina: A-Z"),
     TEMPO("Ordina: tempo"),
