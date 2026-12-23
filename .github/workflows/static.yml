@@ -15,20 +15,21 @@ permissions:
   pages: write
   id-token: write
 
-# Cancel any previous stuck or in-progress run immediately
+# Allow one concurrent deployment, avoiding mid-deploy cancellations
 concurrency:
   group: "pages"
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  # Single deploy job for the static index.html Web App
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      artifact_name: ${{ steps.meta.outputs.artifact_name }}
     steps:
+      - name: Set unique artifact name
+        id: meta
+        run: echo "artifact_name=github-pages-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
       - name: Checkout
         uses: actions/checkout@v4
       - name: Setup Pages
@@ -53,6 +54,18 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: './_site'
+          name: ${{ steps.meta.outputs.artifact_name }}
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact_name }}
