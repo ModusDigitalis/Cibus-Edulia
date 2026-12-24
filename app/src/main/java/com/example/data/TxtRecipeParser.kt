@@ -20,7 +20,7 @@ object TxtRecipeParser {
                 appendLine("ID: ${recipe.id}")
             }
             appendLine("TITOLO: ${recipe.title}")
-            appendLine("CATEGORIA: ${recipe.category.displayName}")
+            appendLine("CATEGORIA: ${recipe.effectiveCategoryName}")
             appendLine("PARTITA: ${recipe.station.displayName}")
             appendLine("RESA: ${recipe.servings} porzioni")
             appendLine("TEMPO: ${recipe.prepTimeMinutes} min")
@@ -70,6 +70,7 @@ object TxtRecipeParser {
         var parsedId: String? = null
         var title = "Nuova Ricetta Professionale"
         var category = RecipeCategory.PRIMI
+        var customCategory = ""
         var station = KitchenStation.TUTTE
         var servings = 4
         var prepTime = 30
@@ -111,7 +112,9 @@ object TxtRecipeParser {
             }
             if (upper.startsWith("CATEGORIA:")) {
                 val catStr = line.substringAfter(":").trim()
-                category = RecipeCategory.values().find { it.displayName.equals(catStr, ignoreCase = true) } ?: RecipeCategory.PRIMI
+                val mappedEnum = RecipeCategory.values().find { it.displayName.equals(catStr, ignoreCase = true) }
+                category = mappedEnum ?: RecipeCategory.PRIMI
+                customCategory = catStr
                 continue
             }
             if (upper.startsWith("PARTITA:") || upper.startsWith("LINEA:")) {
@@ -244,7 +247,8 @@ object TxtRecipeParser {
             description = if (descriptionLines.isNotEmpty()) descriptionLines.joinToString(" ") else "Scheda tecnica di produzione professionale.",
             ingredients = ingredients,
             steps = steps,
-            notes = notesLines.joinToString("\n")
+            notes = notesLines.joinToString("\n"),
+            customCategory = customCategory
         )
     }
 

@@ -772,7 +772,7 @@ class LocalKitchenServer(
                     val showEsp32 = params["showEsp32Option"]?.toBooleanStrictOrNull() ?: cur.showEsp32Option
                     val catOrderParam = params["categoryOrder"]?.trim()
                     val newCatOrder = if (!catOrderParam.isNullOrBlank()) {
-                        catOrderParam.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                        com.example.model.DefaultRecipeCategories.normalizedList(catOrderParam.split(","))
                     } else {
                         cur.categoryOrder
                     }
@@ -849,8 +849,13 @@ class LocalKitchenServer(
                 val id = json.optString("id", "").ifBlank { UUID.randomUUID().toString() }
                 val existing = recipeRepo.getRecipeById(id)
                 val title = json.optString("title", "Nuova Ricetta").trim().ifBlank { "Nuova Ricetta" }
-                val catName = json.optString("category", RecipeCategory.PRIMI.name)
-                val category = try { RecipeCategory.valueOf(catName) } catch (_: Exception) { RecipeCategory.PRIMI }
+                val rawCustomCat = json.optString("customCategory", "").trim().ifBlank { json.optString("category", "").trim() }
+                val normalizedCatName = com.example.model.DefaultRecipeCategories.normalizeName(rawCustomCat).ifBlank { "Primi" }
+                val category = try {
+                    RecipeCategory.valueOf(normalizedCatName.uppercase())
+                } catch (_: Exception) {
+                    RecipeCategory.values().find { it.displayName.equals(normalizedCatName, ignoreCase = true) } ?: RecipeCategory.PRIMI
+                }
                 val stationName = json.optString("station", KitchenStation.PRIMI.name)
                 val station = try { KitchenStation.valueOf(stationName) } catch (_: Exception) { KitchenStation.PRIMI }
                 val servings = json.optInt("servings", 4).coerceAtLeast(1)
@@ -923,6 +928,7 @@ class LocalKitchenServer(
                     allergens = allergens,
                     drawableResId = if (imageUrl != null || removeImage) null else existing?.drawableResId,
                     imageUrl = imageUrl,
+                    customCategory = normalizedCatName,
                     isFavorite = existing?.isFavorite ?: false,
                     notes = notes,
                     createdAt = existing?.createdAt ?: System.currentTimeMillis()
@@ -1052,9 +1058,7 @@ class LocalKitchenServer(
         val tasks = taskRepo.tasks.value
         val s = settingsProvider()
 
-        val effectiveCatOrder = s.categoryOrder.ifEmpty {
-            RecipeCategory.entries.map { it.name }
-        }
+        val effectiveCatOrder = com.example.model.DefaultRecipeCategories.normalizedList(s.categoryOrder)
 
         return buildString {
             append("{")
@@ -1082,8 +1086,9 @@ class LocalKitchenServer(
                     append("{")
                     append("\"id\":${quote(r.id)},")
                     append("\"title\":${quote(r.title)},")
-                    append("\"category\":${quote(r.category.displayName)},")
-                    append("\"categoryKey\":${quote(r.category.name)},")
+                    append("\"category\":${quote(r.effectiveCategoryName)},")
+                    append("\"customCategory\":${quote(r.effectiveCategoryName)},")
+                    append("\"categoryKey\":${quote(r.effectiveCategoryName)},")
                     append("\"station\":${quote(r.station.displayName)},")
                     append("\"stationKey\":${quote(r.station.name)},")
                     append("\"servings\":${r.servings},")

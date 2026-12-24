@@ -265,7 +265,7 @@ class ShoppingListRepository(
                     val old = mutable[existingIdx]
                     mutable[existingIdx] = old.copy(
                         quantity = qtyStr.ifBlank { old.quantity },
-                        sourceRecipeTitle = old.sourceRecipeTitle ?: "To-Do Linea"
+                        sourceRecipeTitle = old.sourceRecipeTitle ?: "To-Do"
                     )
                 } else {
                     mutable.add(
@@ -276,7 +276,7 @@ class ShoppingListRepository(
                             quantity = qtyStr,
                             category = guessCategory(cleanName).displayName,
                             checked = false,
-                            sourceRecipeTitle = "To-Do Linea",
+                            sourceRecipeTitle = "To-Do",
                             createdAt = System.currentTimeMillis()
                         )
                     )

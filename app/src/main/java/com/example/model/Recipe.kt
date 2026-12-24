@@ -41,9 +41,7 @@ enum class RecipeCategory(val displayName: String) {
 enum class SortOption(val displayName: String) {
     MANUALE("Ordina: manuale"),
     RECENTI("Ordina: recenti"),
-    ALFABETICO("Ordina: A-Z"),
-    TEMPO("Ordina: tempo"),
-    PORZIONI("Ordina: porzioni")
+    ALFABETICO("Ordina: A-Z")
 }
 
 data class RecipeIngredient(
@@ -72,12 +70,15 @@ data class Recipe(
     val description: String,
     val ingredients: List<RecipeIngredient>,
     val steps: List<RecipeStep>,
-    val difficulty: String = "Professionale",
+    val difficulty: String = "",
     val isFavorite: Boolean = false,
     val isStoredOffline: Boolean = true,
     val createdAt: Long = System.currentTimeMillis(),
     val notes: String = "",
-    val miseEnPlace: String = ""
+    val miseEnPlace: String = "",
+    val customCategory: String = ""
 ) {
     val imageRes: Int? get() = drawableResId
+    val effectiveCategoryName: String
+        get() = customCategory.trim().ifBlank { category.displayName }
 }

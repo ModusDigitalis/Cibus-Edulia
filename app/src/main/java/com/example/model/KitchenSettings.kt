@@ -57,6 +57,46 @@ object DefaultToDoColors {
     }
 }
 
+object DefaultRecipeCategories {
+    val DEFAULT_LIST: List<String> = listOf(
+        "Antipasti",
+        "Primi",
+        "Secondi",
+        "Contorni",
+        "Lievitati",
+        "Dolci al cucchiaio",
+        "Dolci",
+        "Basi & Fondi"
+    )
+
+    fun normalizeName(raw: String): String {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return ""
+        return when (trimmed.uppercase()) {
+            "TUTTE", "PREFERITI" -> ""
+            "ANTIPASTI" -> "Antipasti"
+            "PRIMI" -> "Primi"
+            "SECONDI" -> "Secondi"
+            "CONTORNI" -> "Contorni"
+            "LIEVITATI" -> "Lievitati"
+            "DOLCI" -> "Dolci"
+            "BASI", "BASI & FONDI" -> "Basi & Fondi"
+            else -> trimmed
+        }
+    }
+
+    fun normalizedList(rawList: List<String>): List<String> {
+        val seen = LinkedHashSet<String>()
+        rawList.forEach { item ->
+            val n = normalizeName(item)
+            if (n.isNotEmpty() && seen.none { it.equals(n, ignoreCase = true) }) {
+                seen.add(n)
+            }
+        }
+        return if (seen.isEmpty()) DEFAULT_LIST else seen.toList()
+    }
+}
+
 enum class KitchenFontSize(val displayName: String, val scaleFactor: Float) {
     SMALL("Compatto", 0.90f),
     MEDIUM("Standard", 1.0f),
@@ -64,10 +104,10 @@ enum class KitchenFontSize(val displayName: String, val scaleFactor: Float) {
 }
 
 data class KitchenSettings(
-    val chefName: String = "Executive Chef",
-    val restaurantName: String = "Brigata Centrale",
-    val kitchenName: String = "Brigata Centrale",
-    val roleTitle: String = "Capo Partita / Executive",
+    val chefName: String = "",
+    val restaurantName: String = "",
+    val kitchenName: String = "",
+    val roleTitle: String = "",
     val defaultServings: Int = 4,
     val customBgHex: Long = DefaultKitchenPalette.BG_HEX,
     val customCardHex: Long = DefaultKitchenPalette.CARD_HEX,

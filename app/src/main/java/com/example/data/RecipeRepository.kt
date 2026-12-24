@@ -89,7 +89,7 @@ class RecipeRepository(
                 db.cachedWebContentDao().insertContent(
                     com.example.data.local.CachedWebContentEntity(
                         url = "local://recipes_cache",
-                        title = "Ricettario Brigata Cache Locale",
+                        title = "Ricettario Cache Locale",
                         content = allTxt,
                         contentType = "RECIPE_TXT",
                         timestamp = System.currentTimeMillis()
@@ -397,7 +397,7 @@ class RecipeRepository(
                     RecipeStep(4, "Saltare la pasta in padella col grasso del guanciale e poca acqua di cottura.", 1),
                     RecipeStep(5, "Mantecare fuori dal fuoco con la crema d'uova e completare col guanciale croccante.", 2)
                 ),
-                difficulty = "Capo Partita",
+                difficulty = "",
                 isFavorite = true,
                 createdAt = System.currentTimeMillis() - 2000000,
                 notes = ""
@@ -428,7 +428,7 @@ class RecipeRepository(
                     RecipeStep(3, "Rimuovere la carne in caldo, aggiungere senape, fondo bruno e panna nel fondo di cottura.", 4),
                     RecipeStep(4, "Ridurre la salsa a densità nappante e servire sui filetti.", 3)
                 ),
-                difficulty = "Capo Partita",
+                difficulty = "",
                 isFavorite = false,
                 createdAt = System.currentTimeMillis() - 1500000,
                 notes = ""

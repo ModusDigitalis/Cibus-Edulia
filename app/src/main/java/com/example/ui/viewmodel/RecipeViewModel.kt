@@ -79,8 +79,8 @@ class RecipeViewModel(
         val customPrimaryHex = prefs.getLong("custom_primary_hex", -1L).takeIf { it != -1L } ?: com.example.model.DefaultKitchenPalette.PRIMARY_HEX
         val customTextPrimaryHex = prefs.getLong("custom_text_primary_hex", -1L).takeIf { it != -1L } ?: com.example.model.DefaultKitchenPalette.TEXT_PRIMARY_HEX
         val customTextSecHex = prefs.getLong("custom_text_sec_hex", -1L).takeIf { it != -1L } ?: com.example.model.DefaultKitchenPalette.TEXT_SECONDARY_HEX
-        val restName = prefs.getString("restaurant_name", "Brigata Centrale") ?: "Brigata Centrale"
-        val chefName = prefs.getString("chef_name", "Executive Chef") ?: "Executive Chef"
+        val restName = prefs.getString("restaurant_name", "") ?: ""
+        val chefName = prefs.getString("chef_name", "") ?: ""
         val defaultRemote = "https://modusdigitalis.github.io/cibusedulia/"
         val rawRemote = prefs.getString("remote_server_ip", defaultRemote) ?: defaultRemote
         val remoteIp = when {
@@ -115,6 +115,20 @@ class RecipeViewModel(
             com.example.model.DefaultToDoColors.DEFAULT_SLOTS
         }
 
+        val rawCatOrder = prefs.getString("category_order_json", null)
+        val loadedCatOrder = if (!rawCatOrder.isNullOrBlank()) {
+            try {
+                val arr = org.json.JSONArray(rawCatOrder)
+                com.example.model.DefaultRecipeCategories.normalizedList(
+                    (0 until arr.length()).map { arr.optString(it, "") }
+                )
+            } catch (_: Exception) {
+                com.example.model.DefaultRecipeCategories.DEFAULT_LIST
+            }
+        } else {
+            com.example.model.DefaultRecipeCategories.DEFAULT_LIST
+        }
+
         return KitchenSettings(
             restaurantName = restName,
             chefName = chefName,
@@ -127,6 +141,7 @@ class RecipeViewModel(
             customTextSecondaryHex = customTextSecHex,
             fontSize = fontSize,
             keepScreenOn = keepScreenOn,
+            categoryOrder = loadedCatOrder,
             remoteServerIp = remoteIp,
             autoSyncOnConnect = autoSync,
             lastSyncTimestamp = lastSyncTs,
@@ -147,6 +162,8 @@ class RecipeViewModel(
                 }
             )
         }
+        val catOrderArr = org.json.JSONArray()
+        com.example.model.DefaultRecipeCategories.normalizedList(s.categoryOrder).forEach { catOrderArr.put(it) }
         prefs.edit()
             .putString("font_size", s.fontSize.name)
             .putBoolean("keep_screen_on", s.keepScreenOn)
@@ -164,6 +181,7 @@ class RecipeViewModel(
             .putLong("last_sync_ts", s.lastSyncTimestamp)
             .putInt("last_sync_count", s.lastSyncedRecipeCount)
             .putBoolean("show_esp32_option", s.showEsp32Option)
+            .putString("category_order_json", catOrderArr.toString())
             .putString("todo_colors_json", colorsArr.toString())
             .apply()
     }
@@ -299,9 +317,7 @@ class RecipeViewModel(
             list = list.filter { r ->
                 terms.all { q ->
                     r.title.lowercase().contains(q) ||
-                    r.description.lowercase().contains(q) ||
-                    r.notes.lowercase().contains(q) ||
-                    r.station.displayName.lowercase().contains(q) ||
+                    r.effectiveCategoryName.lowercase().contains(q) ||
                     r.ingredients.any { ing -> ing.name.lowercase().contains(q) }
                 }
             }
@@ -310,8 +326,6 @@ class RecipeViewModel(
             SortOption.MANUALE -> list
             SortOption.RECENTI -> list.sortedByDescending { it.createdAt }
             SortOption.ALFABETICO -> list.sortedBy { it.title.lowercase() }
-            SortOption.TEMPO -> list.sortedBy { it.prepTimeMinutes }
-            SortOption.PORZIONI -> list.sortedByDescending { it.servings }
         }
     }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -530,7 +544,7 @@ class RecipeViewModel(
             portions = recipe.servings,
             day = day,
             shift = KitchenShift.MISE_EN_PLACE,
-            assignedTo = "Brigata",
+            assignedTo = "",
             priority = TaskPriority.MEDIA,
             dateIso = dateIso
         )
@@ -622,18 +636,91 @@ class RecipeViewModel(
 
     fun changeRecipeCategory(recipeId: String, newCategory: RecipeCategory) {
         val orig = recipeRepo.getRecipeById(recipeId) ?: return
-        recipeRepo.updateRecipe(orig.copy(category = newCategory))
+        recipeRepo.updateRecipe(orig.copy(category = newCategory, customCategory = newCategory.displayName))
+        localServer.invalidateJsonCache()
+    }
+
+    fun changeRecipeCustomCategory(recipeId: String, categoryName: String) {
+        val clean = com.example.model.DefaultRecipeCategories.normalizeName(categoryName)
+        if (clean.isEmpty()) return
+        val orig = recipeRepo.getRecipeById(recipeId) ?: return
+        val mapped = RecipeCategory.values().find { it.displayName.equals(clean, ignoreCase = true) } ?: orig.category
+        recipeRepo.updateRecipe(orig.copy(category = mapped, customCategory = clean))
+        localServer.invalidateJsonCache()
+    }
+
+    fun addCustomCategory(name: String) {
+        val clean = com.example.model.DefaultRecipeCategories.normalizeName(name)
+        if (clean.isEmpty()) return
+        val current = com.example.model.DefaultRecipeCategories.normalizedList(_settings.value.categoryOrder).toMutableList()
+        if (current.none { it.equals(clean, ignoreCase = true) }) {
+            current.add(clean)
+            val updated = _settings.value.copy(categoryOrder = current)
+            _settings.value = updated
+            saveSettings(updated)
+            localServer.invalidateJsonCache()
+        }
+    }
+
+    fun renameCustomCategory(oldName: String, newName: String) {
+        val cleanNew = com.example.model.DefaultRecipeCategories.normalizeName(newName)
+        if (cleanNew.isEmpty()) return
+        val current = com.example.model.DefaultRecipeCategories.normalizedList(_settings.value.categoryOrder).toMutableList()
+        val idx = current.indexOfFirst { it.equals(oldName, ignoreCase = true) }
+        if (idx >= 0) {
+            if (current.any { it.equals(cleanNew, ignoreCase = true) && !it.equals(oldName, ignoreCase = true) }) return
+            current[idx] = cleanNew
+        } else if (current.none { it.equals(cleanNew, ignoreCase = true) }) {
+            current.add(cleanNew)
+        }
+        val mappedEnum = RecipeCategory.values().find { it.displayName.equals(cleanNew, ignoreCase = true) }
+        recipeRepo.recipes.value
+            .filter { it.effectiveCategoryName.equals(oldName, ignoreCase = true) }
+            .forEach { r ->
+                recipeRepo.updateRecipe(
+                    r.copy(
+                        category = mappedEnum ?: r.category,
+                        customCategory = cleanNew
+                    )
+                )
+            }
+        val updated = _settings.value.copy(categoryOrder = current)
+        _settings.value = updated
+        saveSettings(updated)
+        localServer.invalidateJsonCache()
+    }
+
+    fun deleteCustomCategory(name: String) {
+        val current = com.example.model.DefaultRecipeCategories.normalizedList(_settings.value.categoryOrder).toMutableList()
+        current.removeAll { it.equals(name, ignoreCase = true) }
+        val fallbackName = current.firstOrNull() ?: "Generale"
+        if (current.isEmpty()) current.add(fallbackName)
+        val fallbackEnum = RecipeCategory.values().find { it.displayName.equals(fallbackName, ignoreCase = true) } ?: RecipeCategory.PRIMI
+        recipeRepo.recipes.value
+            .filter { it.effectiveCategoryName.equals(name, ignoreCase = true) }
+            .forEach { r ->
+                recipeRepo.updateRecipe(
+                    r.copy(
+                        category = fallbackEnum,
+                        customCategory = fallbackName
+                    )
+                )
+            }
+        val updated = _settings.value.copy(categoryOrder = current)
+        _settings.value = updated
+        saveSettings(updated)
         localServer.invalidateJsonCache()
     }
 
     fun moveCategoryOrder(fromIndex: Int, toIndex: Int) {
-        val current = _settings.value.categoryOrder.toMutableList()
+        val current = com.example.model.DefaultRecipeCategories.normalizedList(_settings.value.categoryOrder).toMutableList()
         if (fromIndex in current.indices && toIndex in current.indices) {
             val item = current.removeAt(fromIndex)
             current.add(toIndex, item)
             val updated = _settings.value.copy(categoryOrder = current)
             _settings.value = updated
             saveSettings(updated)
+            localServer.invalidateJsonCache()
         }
     }
 

@@ -70,7 +70,7 @@ fun KitchenToolsBottomSheet(
     sheetState: SheetState,
     modifier: Modifier = Modifier
 ) {
-    var customTimerLabel by remember { mutableStateOf("Timer Linea") }
+    var customTimerLabel by remember { mutableStateOf("Timer") }
     var customMinutesInput by remember { mutableStateOf("10") }
 
     ModalBottomSheet(
@@ -112,14 +112,14 @@ fun KitchenToolsBottomSheet(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = "Cronometro di Linea",
+                            text = "Timer",
                             fontFamily = PlusJakartaSans,
                             color = RicetteTextPrimary,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
                         Text(
-                            text = "Timer di precisione per cotture e riposi",
+                            text = "Timer rapido",
                             color = RicetteTextMuted,
                             fontSize = 11.5.sp
                         )
@@ -194,7 +194,7 @@ fun KitchenToolsBottomSheet(
                     if (timerState.isFinished) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "🔔 TEMPO SCADUTO IN LINEA",
+                            text = "🔔 TEMPO SCADUTO",
                             fontFamily = PlusJakartaSans,
                             color = Color(0xFFEF4444),
                             fontSize = 13.sp,
@@ -273,7 +273,7 @@ fun KitchenToolsBottomSheet(
 
             // Quick Presets
             Text(
-                text = "PRESET RAPIDI DI PARTITA",
+                text = "PRESET RAPIDI",
                 fontFamily = PlusJakartaSans,
                 color = RicetteTextMuted,
                 fontSize = 11.sp,

@@ -832,6 +832,56 @@
     font-size: 11px; font-weight: 800; color: var(--primary); letter-spacing: 0.8px;
     margin: 12px 2px 6px;
   }
+  .macro-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    overflow: hidden; transition: border-color .15s, background .15s;
+  }
+  .macro-card.open {
+    background: var(--surface); border-color: rgba(16,185,129,0.65);
+  }
+  .macro-hdr-row {
+    display: flex; align-items: center; gap: 8px; min-height: 52px;
+    padding: 6px 8px 6px 14px; cursor: pointer; user-select: none;
+  }
+  .macro-chevron {
+    color: var(--text-sec); font-size: 13px; width: 18px; text-align: center;
+    transition: transform .15s; flex-shrink: 0;
+  }
+  .macro-card.open .macro-chevron { color: var(--primary); }
+  .macro-title {
+    flex: 1; min-width: 0; font-size: 16px; font-weight: 800; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .macro-card.open .macro-title { color: var(--primary); }
+  .macro-count {
+    font-family: var(--font-mono); font-size: 11.5px; font-weight: 800;
+    background: var(--primary-tint); color: var(--primary);
+    padding: 3px 8px; border-radius: 8px; flex-shrink: 0;
+  }
+  .macro-action-btn {
+    width: 40px; height: 40px; border-radius: 12px; border: none; background: transparent;
+    color: var(--text-sec); cursor: pointer; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .macro-action-btn.active { color: var(--primary); background: var(--primary-tint); }
+  .macro-action-add {
+    width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: #05140C;
+    display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900;
+  }
+  .macro-search-box {
+    display: flex; align-items: center; gap: 8px; padding: 0 12px 10px 12px;
+  }
+  .macro-search-input {
+    flex: 1; background: var(--card); border: 1px solid var(--border); color: var(--text);
+    border-radius: 12px; padding: 9px 12px; font-size: 13.5px; outline: none;
+  }
+  .macro-search-input:focus { border-color: var(--primary); }
+  .macro-children {
+    display: flex; flex-direction: column; gap: 10px; padding: 8px 0 6px 10px;
+  }
+  .macro-children-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 8px 4px 6px 4px;
+  }
 </style>
 </head>
 <body>
@@ -923,9 +973,10 @@
       <span id="headerBrigadeSub" style="display:none;"></span>
     </div>
     <div class="icon-btn-group" style="gap:6px;">
-      <button class="circle-btn" id="btnToggleSearch" onclick="toggleSearchBar()" title="Cerca" aria-label="Cerca" style="width:42px;height:42px;">
+      <button class="circle-btn" id="btnToggleSearch" onclick="toggleSearchBar()" title="Cerca in tutto il ricettario" aria-label="Cerca in tutto il ricettario" style="width:42px;height:42px;">
         <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
       </button>
+      <button class="circle-btn" id="btnAddRecipeTop" onclick="openRecipeEditor(null)" title="Nuova ricetta" aria-label="Nuova ricetta" style="width:42px;height:42px;background:var(--primary);color:#05140C;border-color:var(--primary);font-size:22px;font-weight:900;line-height:1;">+</button>
       <button class="circle-btn" onclick="openRecipesAddMenuModal()" title="Menu Ricettario" aria-label="Menu Ricettario" style="width:42px;height:42px;font-size:20px;font-weight:900;">⋮</button>
     </div>
   </div>
@@ -943,8 +994,6 @@
       <option value="MANUALE">Manuale</option>
       <option value="RECENTI" selected>Recenti</option>
       <option value="NOME_AZ">A-Z</option>
-      <option value="TEMPO_PREP">Tempo</option>
-      <option value="PORZIONI">Porzioni</option>
     </select>
   </div>
 
@@ -976,7 +1025,7 @@
     </div>
     <button class="btn btn-primary" onclick="saveRecipeFromEditor()">
       <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
-      Salva Scheda
+      Salva
     </button>
   </div>
 
@@ -1007,88 +1056,38 @@
     </div>
   </div>
 
-  <label class="field-label">Titolo della Ricetta *</label>
-  <input type="text" id="edTitle" class="text-input" placeholder="es. Risotto Carnaroli ai Funghi Porcini">
+  <label class="field-label">Titolo *</label>
+  <input type="text" id="edTitle" class="text-input" placeholder="es. Risotto ai funghi porcini">
 
-  <label class="field-label">Categoria Ricettario</label>
+  <label class="field-label">Categoria</label>
   <div id="edCategoryChips" class="chips-scroll" style="margin-bottom:8px;"></div>
 
-  <div style="display:flex;gap:10px;">
-    <div style="flex:1;">
-      <label class="field-label">Tempo (min)</label>
-      <input type="number" id="edPrepTime" class="text-input" value="20">
-    </div>
-    <div style="flex:1;">
-      <label class="field-label">Porzioni</label>
-      <input type="number" id="edServings" class="text-input" value="4">
-    </div>
-  </div>
-
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px;margin-bottom:8px;gap:6px;flex-wrap:wrap;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px;margin-bottom:8px;gap:6px;">
     <div style="display:flex;align-items:center;gap:6px;">
       <span style="font-size:17px;font-weight:800;">Ingredienti</span>
       <span id="edIngCount" class="cat-badge">0</span>
     </div>
-    <div style="display:flex;gap:6px;">
-      <button type="button" class="btn btn-surface" style="padding:5px 9px;font-size:11px;" onclick="scaleEditorIngredients(0.5)">÷2 Dosi</button>
-      <button type="button" class="btn btn-tint" style="padding:5px 9px;font-size:11px;" onclick="scaleEditorIngredients(2)">×2 Dosi</button>
-    </div>
   </div>
   <div id="edIngredientsList" style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:6px 12px;margin-bottom:10px;"></div>
   <div style="display:flex;gap:6px;">
-    <input type="text" id="newIngName" class="text-input" placeholder="Ingrediente (es. Farina 00)" style="flex:1.7;">
+    <input type="text" id="newIngName" class="text-input" placeholder="Ingrediente" style="flex:1.7;">
     <input type="number" step="any" id="newIngAmount" class="text-input" placeholder="Q.tà" style="flex:0.8;">
     <input type="text" id="newIngUnit" class="text-input" value="g" placeholder="Unità" style="flex:0.7;">
     <button class="btn btn-primary" style="padding:0 16px;" onclick="addEditorIngredient()">+</button>
   </div>
 
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px;margin-bottom:8px;gap:6px;flex-wrap:wrap;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px;margin-bottom:8px;gap:6px;">
     <span style="font-size:17px;font-weight:800;">Passaggi</span>
-    <div style="display:flex;gap:6px;">
-      <button type="button" class="btn btn-surface" style="padding:5px 9px;font-size:11px;" onclick="autoDetectEditorTimers()">⏱ Auto-Timer</button>
-      <button type="button" class="btn btn-tint" style="padding:5px 9px;font-size:11px;" onclick="openFullTextRecipeModal()">📝 Testo</button>
-    </div>
+    <button type="button" class="btn btn-tint" style="padding:5px 9px;font-size:11px;" onclick="openFullTextRecipeModal()">Testo</button>
   </div>
   <div id="edStepsList" style="margin-bottom:10px;"></div>
   <div style="display:flex;gap:6px;">
-    <input type="text" id="newStepInstr" class="text-input" placeholder="Descrivi il passaggio operativo..." style="flex:2.1;">
-    <input type="number" id="newStepTimer" class="text-input" placeholder="Min" style="flex:0.8;">
+    <input type="text" id="newStepInstr" class="text-input" placeholder="Scrivi il passaggio..." style="flex:1;">
     <button class="btn btn-primary" style="padding:0 16px;" onclick="addEditorStep()">+</button>
   </div>
 
-  <div style="margin-top:18px;">
-    <button type="button" class="btn btn-surface" style="width:100%;justify-content:space-between;padding:12px 14px;" onclick="toggleEditorAdvancedDetails()">
-      <span>⚙️ Dettagli Avanzati (Partita, Allergeni, Note)</span>
-      <span id="editorAdvancedArrow" style="color:var(--primary);font-weight:900;">▼</span>
-    </button>
-    <div id="editorAdvancedBox" style="display:none;margin-top:12px;padding:14px;background:var(--card);border:1px solid var(--border);border-radius:16px;">
-      <label class="field-label" style="margin-top:0;">Partita di Linea</label>
-      <select id="edStation" class="select-input">
-        <option value="PRIMI">Primi Piatti</option>
-        <option value="SECONDI">Secondi</option>
-        <option value="ANTIPASTI_GARDE_MANGER">Garde Manger / Antipasti</option>
-        <option value="LIEVITATI_FORNO">Lievitati / Forno</option>
-        <option value="PASTICCERIA">Pasticceria</option>
-        <option value="BASI_FONDI">Basi & Fondi</option>
-      </select>
-
-      <label class="field-label">Mise en Place Preliminare</label>
-      <input type="text" id="edMiseEnPlace" class="text-input" placeholder="es. Preparare il fondo bruno, pulire i porcini...">
-
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;margin-bottom:6px;">
-        <label class="field-label" style="margin:0;">Allergeni Dichiarati</label>
-        <button type="button" class="btn btn-tint" style="padding:4px 8px;font-size:10.5px;" onclick="autoDetectEditorAllergens()">⚠️ Auto-Rileva</button>
-      </div>
-      <div id="edAllergensRow" class="chips-scroll" style="margin-bottom:10px;"></div>
-
-      <label class="field-label">Note Tecniche (Opzionali)</label>
-      <textarea id="edNotes" class="text-area" rows="2" placeholder="es. Mantecare fuori dal fuoco con burro freddo"></textarea>
-      <input type="hidden" id="edDescription" value="">
-    </div>
-  </div>
-
   <div style="margin-top:22px;">
-    <button class="btn btn-primary" style="width:100%;padding:14px;font-size:15px;" onclick="saveRecipeFromEditor()">✓ Salva Scheda nel Ricettario</button>
+    <button class="btn btn-primary" style="width:100%;padding:14px;font-size:15px;" onclick="saveRecipeFromEditor()">✓ Salva</button>
   </div>
 </div>
 
@@ -1124,292 +1123,20 @@
 
 <!-- TAB 4: IMPOSTAZIONI -->
 <div id="screenServerTools" class="screen">
-  <div style="display:flex;gap:8px;margin-bottom:18px;">
-    <button id="subTabBtn2" class="btn btn-tint" style="flex:1;padding:11px 6px;font-size:12.5px;" onclick="switchServerSubTab(2)">Aspetto</button>
-    <button id="subTabBtn0" class="btn btn-surface" style="flex:1;padding:11px 6px;font-size:12.5px;" onclick="switchServerSubTab(0)">Rete</button>
-    <button id="subTabBtn1" class="btn btn-surface" style="flex:1;padding:11px 6px;font-size:12.5px;" onclick="switchServerSubTab(1)">Calcoli</button>
-  </div>
-
-  <div id="serverSub0" style="display:none;">
-    <h1 class="title-lg" style="margin-bottom:4px;">Web App iOS & GitHub</h1>
-    <p class="subtitle-sm" style="margin-bottom:16px;">Apri Cibus Edulia su iPhone, iPad o Mac tramite GitHub Pages (nessun server Android richiesto)</p>
-
-    <div style="font-size:11px;font-weight:800;color:var(--text-sec);letter-spacing:0.8px;margin:0 0 6px 4px;">ACCESSO BROWSER iOS (SAFARI / GITHUB PAGES)</div>
-    <div style="background:var(--card);border:1.5px solid var(--primary);border-radius:20px;padding:18px;margin-bottom:16px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <span id="srvConnBadge" style="font-size:15px;font-weight:800;color:var(--primary);">🟢 GitHub Pages Web App Attiva</span>
-        <span id="srvRecipeCountBadge" class="cat-badge">0 ricette</span>
-      </div>
-      <p style="font-size:12px;color:var(--text-sec);margin:0 0 14px 0;line-height:1.5;">
-        Inquadra il QR Code con la fotocamera di iPhone/iPad per aprire la Web App su Safari, oppure aggiungi la pagina alla schermata Home di iOS.
-      </p>
-
-      <!-- QR Code Box inside Web App -->
-      <div style="display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px;margin-bottom:14px;">
-        <img id="srvQrImg" src="" alt="QR" style="width:84px;height:84px;border-radius:10px;background:#fff;padding:4px;flex-shrink:0;">
-        <div style="flex:1;min-width:0;">
-          <div style="font-size:12px;font-weight:800;color:var(--text);margin-bottom:4px;">Link Diretto GitHub Pages / iOS</div>
-          <code id="srvCurrentUrl" style="display:block;color:var(--primary);font-size:13px;font-weight:800;word-break:break-all;margin-bottom:8px;">https://modusdigitalis.github.io/cibusedulia/</code>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn btn-tint" style="padding:6px 12px;font-size:11px;" onclick="copyServerUrl()">📋 Copia Link</button>
-            <button class="btn btn-surface" style="padding:6px 12px;font-size:11px;" onclick="window.open(document.getElementById('srvCurrentUrl').innerText, '_blank')">🌐 Apri</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Cambia Account GitHub / Repository -->
-      <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px;margin-bottom:14px;">
-        <div style="font-size:12px;font-weight:800;color:var(--primary);margin-bottom:8px;">👤 Cambia Account GitHub / Repository</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-          <div>
-            <label class="field-label" style="margin-top:0;font-size:10px;">Account GitHub (Username)</label>
-            <input type="text" id="ghAccountInput" class="text-input" placeholder="es. ModusDigitalis" oninput="previewGithubAccountUrl()">
-          </div>
-          <div>
-            <label class="field-label" style="margin-top:0;font-size:10px;">Nome Repository</label>
-            <input type="text" id="ghRepoInput" class="text-input" placeholder="es. cibusedulia" oninput="previewGithubAccountUrl()">
-          </div>
-        </div>
-        <label class="field-label" style="margin-top:0;font-size:10px;">URL Completo GitHub Pages</label>
-        <div style="display:flex;gap:8px;">
-          <input type="text" id="ghFullUrlInput" class="text-input" placeholder="https://account.github.io/repo/" style="flex:1;">
-          <button class="btn btn-primary" style="white-space:nowrap;" onclick="applyGithubAccountChange()">✓ Salva Account</button>
-        </div>
-      </div>
-
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-primary" style="flex:1;" onclick="openSocialWebModal()">🔗 Importa da Instagram / Web</button>
-        <button class="btn btn-surface" style="flex:1;" onclick="openTxtImportExportModal()">📄 Backup .TXT</button>
-        <button class="btn btn-tint" style="width:100%;" onclick="downloadStandaloneIndexHtml()">📦 Scarica Progetto Web (index.html) per GitHub Pages</button>
-        <button class="btn btn-surface" style="width:100%;" onclick="downloadFullJsonBackup()">💾 Scarica Backup Completo (.JSON)</button>
-      </div>
-    </div>
-
-    <div id="esp32SectionCard" style="display:none;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;">
-      <h3 style="margin:0 0 6px 0;font-size:16px;">📟 Endpoint Display ESP32</h3>
-      <p style="font-size:12px;color:var(--text-sec);margin:0 0 10px 0;">JSON leggero per microcontrollori sulla linea di cucina:</p>
-      <code id="esp32ApiUrl" style="display:block;background:var(--bg);padding:10px;border-radius:10px;color:var(--primary);font-size:12px;">/api/data</code>
-    </div>
-  </div>
-
-  <div id="serverSub1" style="display:none;">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
-      <div>
-        <h1 class="title-lg" style="margin-bottom:2px;">Calcolatori & Tabelle Chef</h1>
-        <p class="subtitle-sm" style="margin:0;">Conversioni rapide, teglie, impasti, resa e temperature</p>
-      </div>
-      <button class="btn btn-primary" style="padding:10px 14px;font-size:12px;white-space:nowrap;" onclick="openAdvancedCalcModal(0)">🧮 Studio Calcoli</button>
-    </div>
-
-    <!-- HERO BANNER: Open Complex Culinary Conversions Modal -->
-    <div onclick="openAdvancedCalcModal(0)" style="background:var(--primary-tint);border:1.5px solid var(--primary);border-radius:18px;padding:15px;margin-bottom:14px;cursor:pointer;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <div>
-          <div style="font-weight:800;font-size:15px;color:var(--primary);">📐 Studio Conversioni & Calcolatori Complessi</div>
-          <div style="font-size:11.5px;color:var(--text-sec);margin-top:2px;">Teglie Ton-Rett & Gastronorm • Temp. Acqua Impasto & Lieviti • Resa Cotto/Food Cost • Densità & Brix</div>
-        </div>
-        <span style="background:var(--primary);color:var(--on-primary);font-weight:800;font-size:12px;padding:7px 12px;border-radius:11px;white-space:nowrap;">Apri →</span>
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;">
-        <button class="btn btn-surface" style="padding:7px 4px;font-size:10.5px;" onclick="event.stopPropagation();openAdvancedCalcModal(0)">📐 Teglie & GN</button>
-        <button class="btn btn-surface" style="padding:7px 4px;font-size:10.5px;" onclick="event.stopPropagation();openAdvancedCalcModal(1)">🌡️ 3T & Lieviti</button>
-        <button class="btn btn-surface" style="padding:7px 4px;font-size:10.5px;" onclick="event.stopPropagation();openAdvancedCalcModal(2)">🥩 Food Cost</button>
-        <button class="btn btn-surface" style="padding:7px 4px;font-size:10.5px;" onclick="event.stopPropagation();openAdvancedCalcModal(3)">🧪 Densità/Brix</button>
-      </div>
-    </div>
-
-    <!-- 1. Unit Converter -->
-    <div style="background:var(--card);border:1px solid var(--primary);border-radius:18px;padding:16px;margin-bottom:14px;">
-      <div style="font-weight:800;font-size:15px;color:var(--primary);margin-bottom:10px;">⚖️ Convertitore Pesi & Volumi</div>
-      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
-        <input type="number" id="convInputVal" class="text-input" value="100" oninput="runUnitConversion()" style="flex:1;">
-        <select id="convFromUnit" class="select-input" onchange="runUnitConversion()" style="flex:1.2;">
-          <option value="g">Grammi (g)</option>
-          <option value="kg">Chilogrammi (kg)</option>
-          <option value="ml">Millilitri (ml)</option>
-          <option value="l">Litri (l)</option>
-          <option value="oz">Once (oz - 28.35g)</option>
-          <option value="lb">Libbre (lb - 453.6g)</option>
-          <option value="cup">Tazza (cup - 240ml)</option>
-          <option value="tbsp">Cucchiaio (15ml)</option>
-          <option value="tsp">Cucchiaino (5ml)</option>
-        </select>
-      </div>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <div id="convResultBox" style="flex:1;background:var(--primary-tint);border:1px solid var(--primary);border-radius:14px;padding:12px 14px;font-weight:900;color:var(--primary);font-size:17px;">0.10 kg</div>
-        <select id="convToUnit" class="select-input" onchange="runUnitConversion()" style="flex:1.2;">
-          <option value="kg">Chilogrammi (kg)</option>
-          <option value="g">Grammi (g)</option>
-          <option value="ml">Millilitri (ml)</option>
-          <option value="l">Litri (l)</option>
-          <option value="oz">Once (oz)</option>
-          <option value="lb">Libbre (lb)</option>
-          <option value="cup">Tazza (cup)</option>
-          <option value="tbsp">Cucchiaio (tbsp)</option>
-          <option value="tsp">Cucchiaino (tsp)</option>
-        </select>
-      </div>
-    </div>
-
-    <!-- 2. Baker's Percentage / Dough Hydration Calculator -->
-    <div style="background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:14px;">
-      <div style="font-weight:800;font-size:15px;color:var(--primary);margin-bottom:4px;">🥖 Calcolatore Idratazione & Panificazione</div>
-      <p style="font-size:11px;color:var(--text-sec);margin:0 0 10px 0;">Calcolo automatico percentuali sul peso della farina (Baker's %)</p>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
-        <div>
-          <label class="field-label" style="margin-top:0;">Farina (g)</label>
-          <input type="number" id="doughFlour" class="text-input" value="1000" oninput="calcDoughHydration()">
-        </div>
-        <div>
-          <label class="field-label" style="margin-top:0;">Acqua (g)</label>
-          <input type="number" id="doughWater" class="text-input" value="700" oninput="calcDoughHydration()">
-        </div>
-        <div>
-          <label class="field-label" style="margin-top:0;">Sale (g)</label>
-          <input type="number" id="doughSalt" class="text-input" value="25" oninput="calcDoughHydration()">
-        </div>
-      </div>
-      <div id="doughResultBar" style="background:var(--surface);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:700;display:flex;justify-content:space-between;">
-        <span>Idratazione: <strong style="color:var(--primary);">70.0%</strong></span>
-        <span>Sale: <strong>2.5%</strong></span>
-        <span>Totale: <strong>1725 g</strong></span>
-      </div>
-    </div>
-
-    <!-- 3. Pan / Tray Multiplier Calculator -->
-    <div style="background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:14px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-        <div style="font-weight:800;font-size:15px;color:var(--primary);">📐 Convertitore Teglie & Stampi</div>
-        <button class="btn btn-tint" style="padding:4px 9px;font-size:11px;" onclick="openAdvancedCalcModal(0)">Gastronorm & 3D ⤢</button>
-      </div>
-      <p style="font-size:11px;color:var(--text-sec);margin:0 0 10px 0;">Calcola il moltiplicatore dosi passando tra teglie rotonde (Ø cm) e rettangolari (L×P cm)</p>
-      <div style="display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:6px;margin-bottom:8px;">
-        <select id="panFromType" class="select-input" onchange="calcPanMultiplier()">
-          <option value="ROUND">Da: Ø Rotonda</option>
-          <option value="RECT">Da: Rettangolare</option>
-        </select>
-        <input type="number" id="panFromD1" class="text-input" value="24" placeholder="Ø o Lato 1" oninput="calcPanMultiplier()">
-        <input type="number" id="panFromD2" class="text-input" value="20" placeholder="Lato 2" oninput="calcPanMultiplier()" style="display:none;">
-      </div>
-      <div style="display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:6px;margin-bottom:10px;">
-        <select id="panToType" class="select-input" onchange="calcPanMultiplier()">
-          <option value="RECT" selected>A: Rettangolare</option>
-          <option value="ROUND">A: Ø Rotonda</option>
-        </select>
-        <input type="number" id="panToD1" class="text-input" value="40" placeholder="Ø o Lato 1" oninput="calcPanMultiplier()">
-        <input type="number" id="panToD2" class="text-input" value="30" placeholder="Lato 2" oninput="calcPanMultiplier()">
-      </div>
-      <div id="panResultBar" style="background:var(--primary-tint);border:1px solid var(--primary);border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:800;display:flex;justify-content:space-between;">
-        <span>Moltiplica Dosi: <strong style="color:var(--primary);">2.65x</strong></span>
-        <span>Impasto Teglia: <strong>~660 g</strong></span>
-      </div>
-    </div>
-
-    <!-- 4. Waste & Net/Gross Yield Calculator -->
-    <div style="background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:14px;">
-      <div style="font-weight:800;font-size:15px;color:var(--primary);margin-bottom:4px;">🥩 Calcolatore Scarto & Peso Netto / Lordo</div>
-      <p style="font-size:11px;color:var(--text-sec);margin:0 0 10px 0;">Calcola la resa pulita e quanto prodotto lordo ordinare</p>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
-        <div>
-          <label class="field-label" style="margin-top:0;">Peso Lordo (g)</label>
-          <input type="number" id="yieldGrossInput" class="text-input" value="1000" oninput="calcWasteYield()">
-        </div>
-        <div>
-          <label class="field-label" style="margin-top:0;">Scarto (%)</label>
-          <input type="number" id="yieldWastePctInput" class="text-input" value="25" oninput="calcWasteYield()">
-        </div>
-      </div>
-      <div id="yieldResultBar" style="background:var(--surface);border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:700;display:flex;justify-content:space-between;">
-        <span>Peso Netto: <strong style="color:var(--primary);">750 g</strong></span>
-        <span>Per 1 kg netto: <strong>1333 g lordi</strong></span>
-      </div>
-    </div>
-
-    <div id="kitchenTablesContainer"></div>
-  </div>
-
   <div id="serverSub2">
     <h1 class="title-lg" style="margin-bottom:4px;">Impostazioni</h1>
-    <p class="subtitle-sm" style="margin-bottom:16px;">Selezionatore colore libero per ogni parametro e preferenze</p>
+    <p class="subtitle-sm" style="margin-bottom:16px;">Personalizza i colori dell'interfaccia e dei To-Do</p>
 
-    <div style="font-size:11px;font-weight:800;color:var(--text-sec);letter-spacing:0.8px;margin:0 0 6px 4px;">SELEZIONATORE COLORI INTERFACCIA (ANDROID & WEB iOS)</div>
+    <div style="font-size:11px;font-weight:800;color:var(--text-sec);letter-spacing:0.8px;margin:0 0 6px 4px;">COLORI INTERFACCIA</div>
     <div style="background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:18px;">
-      <div style="font-size:15px;font-weight:800;margin-bottom:2px;">🎨 Colori Parametri Interfaccia</div>
-      <p style="font-size:12px;color:var(--text-sec);margin:0 0 14px 0;">Tocca il selettore colore o apri i cursori RGB/HEX per personalizzare ogni elemento senza temi fissi:</p>
       <div id="colorParamsContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
-      <button id="btnResetCustomColors" class="btn btn-surface" style="width:100%;margin-top:14px;display:none;" onclick="resetCustomThemeColors()">↺ Ripristina Tutti i Colori Iniziali</button>
+      <button id="btnResetCustomColors" class="btn btn-surface" style="width:100%;margin-top:14px;display:none;" onclick="resetCustomThemeColors()">↺ Ripristina colori</button>
     </div>
 
     <div style="font-size:11px;font-weight:800;color:var(--text-sec);letter-spacing:0.8px;margin:0 0 6px 4px;">COLORI TO-DO</div>
     <div style="background:var(--card);border:1px solid var(--border);border-radius:18px;padding:14px;margin-bottom:18px;">
       <div id="todoColorsSettingsContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
       <button id="btnResetTodoColors" class="btn btn-surface" style="width:100%;margin-top:10px;display:none;" onclick="resetTodoColors()">↺ Ripristina</button>
-    </div>
-
-    <div style="font-size:11px;font-weight:800;color:var(--text-sec);letter-spacing:0.8px;margin:0 0 6px 4px;">IDENTITÀ CUCINA E BRIGATA</div>
-    <div style="background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:18px;">
-      <div style="font-size:15px;font-weight:800;margin-bottom:2px;">👨‍🍳 Intestazione Ricettario</div>
-      <p style="font-size:12px;color:var(--text-sec);margin:0 0 12px 0;">Mostrata nella schermata principale e nelle esportazioni</p>
-      <label class="field-label" style="margin-top:0;">Nome Ristorante / Laboratorio</label>
-      <input type="text" id="profRestName" class="text-input" value="Brigata Centrale">
-      <label class="field-label">Responsabile / Executive Chef</label>
-      <input type="text" id="profChefName" class="text-input" value="Executive Chef">
-      <button class="btn btn-primary" style="width:100%;margin-top:14px;" onclick="saveProfileSettings()">✓ Salva Intestazione</button>
-    </div>
-
-    <div style="font-size:11px;font-weight:800;color:var(--text-sec);letter-spacing:0.8px;margin:0 0 6px 4px;">DISPLAY, TESTO E PREFERENZE DI SERVIZIO</div>
-    <div style="background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <span style="font-size:11px;font-weight:800;color:var(--text-sec);letter-spacing:0.4px;">DIMENSIONE TESTO APP E RICETTE</span>
-        <span id="lblFontSizePct" style="font-size:11px;font-weight:800;color:var(--primary);font-family:var(--font-mono);">100%</span>
-      </div>
-      <div style="display:flex;gap:8px;margin-bottom:14px;">
-        <button id="fontBtnSMALL" class="btn btn-surface" style="flex:1;padding:10px 6px;font-size:12px;" onclick="selectAppFontSize('SMALL')">Compatto</button>
-        <button id="fontBtnMEDIUM" class="btn btn-tint" style="flex:1;padding:10px 6px;font-size:12px;" onclick="selectAppFontSize('MEDIUM')">Standard</button>
-        <button id="fontBtnLARGE" class="btn btn-surface" style="flex:1;padding:10px 6px;font-size:12px;" onclick="selectAppFontSize('LARGE')">Grande (Cucina)</button>
-      </div>
-
-      <div style="height:1px;background:var(--border);margin:12px 0;"></div>
-
-      <div style="display:flex;align-items:center;justify-content:space-between;">
-        <div>
-          <div style="font-size:14px;font-weight:700;">Pannello Hardware ESP32</div>
-          <div style="font-size:11.5px;color:var(--text-sec);">Mostra endpoint JSON per display esterni nella scheda Wi-Fi</div>
-        </div>
-        <input type="checkbox" id="profShowEsp32" style="width:20px;height:20px;accent-color:var(--primary);" onchange="saveProfileSettings()">
-      </div>
-      <div style="display:flex;gap:10px;margin-top:14px;">
-        <button class="btn btn-surface" style="flex:1;" onclick="switchServerSubTab(0)">🌐 QR & Wi-Fi</button>
-        <button class="btn btn-surface" style="flex:1;" onclick="openTxtImportExportModal()">📄 Backup .TXT</button>
-      </div>
-    </div>
-
-    <div style="font-size:11px;font-weight:800;color:var(--text-sec);letter-spacing:0.8px;margin:18px 0 6px 4px;">APP OFFLINE & INSTALLAZIONE HOME (PWA iOS / ANDROID)</div>
-    <div style="background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:4px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-        <div>
-          <div style="font-size:15px;font-weight:800;">📲 Web App Installabile Offline</div>
-          <div id="pwaStatusDesc" style="font-size:11.5px;color:var(--text-sec);">Verifica Service Worker...</div>
-        </div>
-        <span id="pwaStatusBadge" style="background:var(--primary-tint);border:1px solid rgba(16,185,129,0.35);color:var(--primary);font-family:var(--font-mono);font-size:10.5px;font-weight:800;padding:4px 8px;border-radius:9px;">PWA</span>
-      </div>
-      <div style="display:flex;gap:8px;margin-top:10px;">
-        <button id="btnInstallPwa" class="btn btn-primary" style="flex:1.2;" onclick="promptPwaInstall()">📲 Installa su Home</button>
-        <button class="btn btn-surface" style="flex:1;" onclick="refreshPwaOfflineCache()">🔄 Cache Offline</button>
-      </div>
-    </div>
-
-    <div style="font-size:11px;font-weight:800;color:var(--text-sec);letter-spacing:0.8px;margin:18px 0 6px 4px;">PRIVACY & INFORMAZIONI APP</div>
-    <div style="background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:14px;">
-      <div style="margin-bottom:10px;">
-        <div style="font-size:15px;font-weight:800;">🛡️ App Gratuita & Privacy Locale</div>
-        <div style="font-size:11.5px;color:var(--text-sec);margin-top:2px;">Gratuita, senza pubblicità • v1.2.0 • com.cibusedulia.app</div>
-      </div>
-      <div style="display:flex;gap:8px;margin-bottom:8px;">
-        <button class="btn btn-surface" style="flex:1;" onclick="shareCibusEduliaWeb()">📤 Condividi App</button>
-        <button class="btn btn-surface" style="flex:1;" onclick="openWebPrivacyPolicy()">📜 Privacy Policy</button>
-      </div>
-      <button class="btn btn-danger" style="width:100%;" onclick="clearAllLocalDataWeb()">🗑️ Elimina Tutti i Dati Locali</button>
     </div>
   </div>
 </div>
@@ -1525,18 +1252,16 @@
       <button class="circle-btn" style="width:36px;height:36px;" onclick="closeRecipesAddMenuModal()">✕</button>
     </div>
     <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
-      <button class="btn btn-primary" style="justify-content:flex-start;padding:12px 14px;" onclick="closeRecipesAddMenuModal();openRecipeEditor(null)">＋ Nuova ricetta</button>
+      <button class="btn btn-primary" style="justify-content:flex-start;padding:12px 14px;" onclick="closeRecipesAddMenuModal();openCategoryOrderModal()">Categorie</button>
       <button class="btn btn-tint" style="justify-content:flex-start;padding:12px 14px;" onclick="closeRecipesAddMenuModal();triggerPhotoOcrImport()">Foto / OCR</button>
       <button class="btn btn-surface" style="justify-content:flex-start;padding:12px 14px;" onclick="closeRecipesAddMenuModal();openSocialWebModal()">Link / Web</button>
       <button class="btn btn-surface" style="justify-content:flex-start;padding:12px 14px;" onclick="closeRecipesAddMenuModal();openTxtImportExportModal()">Importa / Esporta .TXT</button>
     </div>
-    <div style="font-size:11px;font-weight:800;color:var(--text-sec);margin-bottom:6px;">FILTRI &amp; CATEGORIE</div>
-    <div id="recipesMenuCatsBox" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;"></div>
+    <div style="display:none;"><div id="recipesMenuCatsBox"></div></div>
     <div style="font-size:11px;font-weight:800;color:var(--text-sec);margin-bottom:6px;">ORDINA</div>
     <div id="recipesMenuSortBox" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;"></div>
     <div style="display:flex;gap:8px;">
       <button id="recipesMenuViewToggleBtn" class="btn btn-surface" style="flex:1;padding:11px;" onclick="toggleGridView();closeRecipesAddMenuModal()">Vista griglia</button>
-      <button class="btn btn-surface" style="flex:1;padding:11px;" onclick="closeRecipesAddMenuModal();openCategoryOrderModal()">Ordina categorie</button>
     </div>
   </div>
 </div>
@@ -1604,13 +1329,9 @@
     <h3 id="ctxRecipeTitle" style="margin:0 0 4px 0;font-size:19px;font-weight:800;">Ricetta</h3>
     <div id="ctxRecipeMeta" style="font-size:12px;color:var(--primary);font-weight:700;margin-bottom:14px;"></div>
     <div style="display:flex;flex-direction:column;gap:8px;">
-      <button class="btn btn-tint" style="justify-content:flex-start;padding:14px;" onclick="ctxStartCookingMode()">👨‍🍳 Avvia Modalità Passo-Passo (Voce)</button>
-      <button class="btn btn-surface" style="justify-content:flex-start;padding:14px;" id="ctxFavBtn" onclick="ctxToggleFavorite()">★ Aggiungi / Rimuovi Preferiti</button>
-      <button class="btn btn-surface" style="justify-content:flex-start;padding:14px;" onclick="ctxPlanInLine()">📅 Pianifica in Linea To-Do</button>
-      <button class="btn btn-surface" style="justify-content:flex-start;padding:14px;" onclick="ctxEditRecipe()">✏️ Modifica Scheda</button>
-      <button class="btn btn-surface" style="justify-content:flex-start;padding:14px;" onclick="ctxDuplicateRecipe()">📋 Duplica Ricetta</button>
-      <button class="btn btn-surface" style="justify-content:flex-start;padding:14px;" onclick="ctxExportRecipeTxt()">📤 Condividi / Esporta .TXT</button>
-      <button class="btn btn-danger" style="justify-content:flex-start;padding:14px;" onclick="ctxDeleteRecipe()">🗑️ Elimina Ricetta</button>
+      <button class="btn btn-surface" style="justify-content:flex-start;padding:14px;" onclick="ctxEditRecipe()">✏️ Modifica</button>
+      <button class="btn btn-surface" style="justify-content:flex-start;padding:14px;" onclick="ctxDuplicateRecipe()">📋 Duplica</button>
+      <button class="btn btn-danger" style="justify-content:flex-start;padding:14px;" onclick="ctxDeleteRecipe()">🗑️ Elimina</button>
     </div>
   </div>
 </div>
@@ -1871,69 +1592,9 @@
     <div id="tmRepeatDaysRow" class="repeat-days-row"></div>
     <div id="tmRepeatHint" style="font-size:11px;color:var(--text-muted);margin-top:4px;">Solo data selezionata</div>
 
-    <div style="display:flex;gap:8px;margin-top:6px;">
-      <div style="flex:1;">
-        <label class="field-label">Partita di Cucina</label>
-        <select id="tmStation" class="select-input">
-          <option value="PRIMI">Primi Piatti</option>
-          <option value="SECONDI">Secondi</option>
-          <option value="ANTIPASTI_GARDE_MANGER">Garde Manger / Antipasti</option>
-          <option value="LIEVITATI_FORNO">Lievitati / Forno</option>
-          <option value="PASTICCERIA">Pasticceria</option>
-          <option value="BASI_FONDI">Basi & Fondi</option>
-        </select>
-      </div>
-      <div style="flex:1;">
-        <label class="field-label">Giorno base</label>
-        <select id="tmDay" class="select-input">
-          <option value="LUN">Lunedì</option>
-          <option value="MAR">Martedì</option>
-          <option value="MER">Mercoledì</option>
-          <option value="GIO">Giovedì</option>
-          <option value="VEN">Venerdì</option>
-          <option value="SAB">Sabato</option>
-          <option value="DOM">Domenica</option>
-        </select>
-      </div>
-    </div>
-
-    <label class="field-label">Turno di Linea</label>
-    <select id="tmShift" class="select-input">
-      <option value="MISE_EN_PLACE">Mise en Place (Mattina)</option>
-      <option value="PRANZO">Servizio Pranzo</option>
-      <option value="POMERIGGIO_LINEA">Linea Pomeriggio</option>
-      <option value="CENA">Servizio Cena</option>
-      <option value="CHIUSURA_PULIZIE">Chiusura & Riordino</option>
-    </select>
-
-    <div style="display:flex;gap:8px;">
-      <div style="flex:1.3;">
-        <label class="field-label">Responsabile</label>
-        <input type="text" id="tmAssignedTo" class="text-input" value="Brigata">
-      </div>
-      <div style="flex:0.8;">
-        <label class="field-label">Porzioni</label>
-        <input type="number" id="tmPortions" class="text-input" value="0">
-      </div>
-      <div style="flex:0.8;">
-        <label class="field-label">Tempo (m)</label>
-        <input type="number" id="tmMinutes" class="text-input" value="25">
-      </div>
-    </div>
-
-    <label class="field-label">Priorità</label>
-    <select id="tmPriority" class="select-input">
-      <option value="ALTA">Alta Priorità</option>
-      <option value="MEDIA">Media</option>
-      <option value="BASSA">Bassa</option>
-    </select>
-
-    <label class="field-label">Note e Dettagli</label>
-    <input type="text" id="tmNotes" class="text-input" placeholder="Note opzionali per la brigata...">
-
     <div style="display:flex;gap:8px;margin-top:18px;">
       <button class="btn btn-surface" style="flex:1;" onclick="closeTaskEditorModal()">Annulla</button>
-      <button class="btn btn-primary" style="flex:1.4;" onclick="saveTaskFromModal()">✓ Salva Compito</button>
+      <button class="btn btn-primary" style="flex:1.4;" onclick="saveTaskFromModal()">✓ Salva</button>
     </div>
   </div>
 </div>
@@ -2244,12 +1905,18 @@
 </div>
 
 <div id="catOrderModal" class="modal-backdrop" onclick="if(event.target===this)closeCategoryOrderModal()">
-  <div class="modal-card">
-    <h3 style="margin:0 0 8px 0;font-size:18px;font-weight:800;">⚙️ Ordine Categorie</h3>
-    <p style="font-size:12px;color:var(--text-sec);margin:0 0 12px 0;">Personalizza la barra delle categorie per il servizio:</p>
-    <div id="catOrderList" style="display:flex;flex-direction:column;gap:6px;"></div>
+  <div class="modal-card" style="max-height:85vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 style="margin:0;font-size:18px;font-weight:800;">Categorie</h3>
+      <button class="circle-btn" style="width:36px;height:36px;" onclick="closeCategoryOrderModal()">✕</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:12px;">
+      <input type="text" id="newCustomCatInput" class="text-input" placeholder="Nuova categoria (es. Dolci al cucchiaio)" style="flex:1;" onkeydown="if(event.key==='Enter')addCustomCategoryFromModal()">
+      <button class="btn btn-primary" onclick="addCustomCategoryFromModal()" style="padding:10px 16px;font-weight:900;">+</button>
+    </div>
+    <div id="catOrderList" style="display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto;"></div>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
-      <button class="btn btn-primary" onclick="saveCategoryOrderModal()">✓ Salva Ordine</button>
+      <button class="btn btn-primary" style="width:100%;" onclick="saveCategoryOrderModal()">Fine</button>
     </div>
   </div>
 </div>
@@ -2301,18 +1968,17 @@
 </div>
 
 <script>
-  const DEFAULT_CATEGORIES_ORDER = ["TUTTE", "PREFERITI", "ANTIPASTI", "PRIMI", "SECONDI", "CONTORNI", "LIEVITATI", "DOLCI", "BASI"];
+  const DEFAULT_CATEGORIES_ORDER = ["Antipasti", "Primi", "Secondi", "Contorni", "Lievitati", "Dolci al cucchiaio", "Dolci", "Basi & Fondi"];
 
   const CATEGORIES_MAP = [
-    { key: "TUTTE", label: "Tutte" },
-    { key: "PREFERITI", label: "★ Preferiti" },
-    { key: "ANTIPASTI", label: "Antipasti" },
-    { key: "PRIMI", label: "Primi" },
-    { key: "SECONDI", label: "Secondi" },
-    { key: "CONTORNI", label: "Contorni" },
-    { key: "LIEVITATI", label: "Lievitati" },
-    { key: "DOLCI", label: "Dolci" },
-    { key: "BASI", label: "Basi & Fondi" }
+    { key: "Antipasti", label: "Antipasti" },
+    { key: "Primi", label: "Primi" },
+    { key: "Secondi", label: "Secondi" },
+    { key: "Contorni", label: "Contorni" },
+    { key: "Lievitati", label: "Lievitati" },
+    { key: "Dolci al cucchiaio", label: "Dolci al cucchiaio" },
+    { key: "Dolci", label: "Dolci" },
+    { key: "Basi & Fondi", label: "Basi & Fondi" }
   ];
 
   const ALLERGENS_LIST = [
@@ -2407,8 +2073,8 @@
   let allRecipes = [];
   let allTasks = [];
   let appSettings = {
-    restaurantName: "Brigata Centrale",
-    chefName: "Executive Chef",
+    restaurantName: "",
+    chefName: "",
     customBgColor: "#070B09",
     customCardColor: "#101714",
     customSurfaceColor: "#16211C",
@@ -2425,6 +2091,9 @@
   };
 
   let selectedCategory = "TUTTE";
+  let expandedMacrosWeb = {};
+  let macroSearchOpenWeb = {};
+  let macroSearchQueriesWeb = {};
   let isGridView = false;
   let currentDetailRecipeId = null;
   let detailServings = 4;
@@ -2433,7 +2102,7 @@
   let ctxRecipeId = null;
 
   let editingRecipeId = null;
-  let edSelectedCategory = "PRIMI";
+  let edSelectedCategory = "Primi";
   let edSelectedAllergens = [];
   let edIngredients = [];
   let edSteps = [];
@@ -2588,17 +2257,48 @@
   }
 
   function normalizeCategoryKey(catOrKey) {
-    if (!catOrKey) return "TUTTE";
-    const up = String(catOrKey).trim().toUpperCase();
-    const byKey = CATEGORIES_MAP.find(c => c.key === up);
-    if (byKey) return byKey.key;
-    const byLabel = CATEGORIES_MAP.find(c => c.label.toUpperCase() === up || c.label.toUpperCase().startsWith(up));
-    return byLabel ? byLabel.key : up;
+    if (!catOrKey) return "";
+    const trimmed = String(catOrKey).trim();
+    if (!trimmed) return "";
+    const up = trimmed.toUpperCase();
+    if (up === "TUTTE" || up === "PREFERITI") return "";
+    if (up === "ANTIPASTI") return "Antipasti";
+    if (up === "PRIMI") return "Primi";
+    if (up === "SECONDI") return "Secondi";
+    if (up === "CONTORNI") return "Contorni";
+    if (up === "LIEVITATI") return "Lievitati";
+    if (up === "DOLCI") return "Dolci";
+    if (up === "BASI" || up === "BASI & FONDI") return "Basi & Fondi";
+    return trimmed;
   }
 
   function getCategoryLabel(key) {
-    const found = CATEGORIES_MAP.find(c => c.key === key);
-    return found ? found.label : key;
+    return normalizeCategoryKey(key) || String(key || "").trim();
+  }
+
+  function getNormalizedCategoryList(rawList) {
+    const seen = new Set();
+    const out = [];
+    (rawList || []).forEach(item => {
+      const n = normalizeCategoryKey(item);
+      if (n && !seen.has(n.toLowerCase())) {
+        seen.add(n.toLowerCase());
+        out.push(n);
+      }
+    });
+    return out.length > 0 ? out : DEFAULT_CATEGORIES_ORDER.slice();
+  }
+
+  function getRecipeCategoryName(r) {
+    if (!r) return "Primi";
+    return normalizeCategoryKey(r.customCategory || r.category || r.categoryKey) || "Primi";
+  }
+
+  function getAllRecipeCategories() {
+    const base = Array.isArray(appSettings.categoryOrder) && appSettings.categoryOrder.length > 0
+      ? appSettings.categoryOrder : DEFAULT_CATEGORIES_ORDER;
+    const fromRecipes = (allRecipes || []).map(getRecipeCategoryName);
+    return getNormalizedCategoryList(base.concat(fromRecipes));
   }
 
   const DEFAULT_GITHUB_PAGES_RECIPES = [
@@ -2784,7 +2484,13 @@
       }
       if (tCache) allTasks = JSON.parse(tCache);
       purgeExpiredCompletedTasks(false);
-      if (sCache) appSettings = Object.assign(appSettings, JSON.parse(sCache));
+      if (sCache) {
+        const parsedSet = JSON.parse(sCache);
+        if (parsedSet && Array.isArray(parsedSet.categoryOrder)) {
+          parsedSet.categoryOrder = getNormalizedCategoryList(parsedSet.categoryOrder);
+        }
+        appSettings = Object.assign(appSettings, parsedSet);
+      }
       const calCache = localStorage.getItem('cibus_calendar_days_v1');
       if (calCache) calendarDaysMap = JSON.parse(calCache) || {};
       const tpCache = localStorage.getItem('cibus_timer_presets_v1');
@@ -2872,10 +2578,8 @@
       }
       if (data.settings) {
         const incomingOrder = Array.isArray(data.settings.categoryOrder) && data.settings.categoryOrder.length > 0
-          ? data.settings.categoryOrder.map(normalizeCategoryKey)
+          ? getNormalizedCategoryList(data.settings.categoryOrder)
           : DEFAULT_CATEGORIES_ORDER.slice();
-        if (!incomingOrder.includes("PREFERITI")) incomingOrder.splice(1, 0, "PREFERITI");
-        if (!incomingOrder.includes("TUTTE")) incomingOrder.unshift("TUTTE");
         const incomingTodoColors = Array.isArray(data.settings.todoColors)
           ? normalizeTodoColors(data.settings.todoColors)
           : getTodoColorSlots();
@@ -2913,24 +2617,32 @@
 
   function updateGlobalUi() {
     applyTheme(appSettings.themeColor);
-    document.getElementById('headerBrigadeSub').innerText = `${appSettings.restaurantName} • ${appSettings.chefName}`;
+    const hSub = document.getElementById('headerBrigadeSub');
+    if (hSub) hSub.innerText = '';
     const defaultGhUrl = (window.location.hostname.includes('github.io'))
       ? window.location.href.split('?')[0].split('#')[0]
       : 'https://modusdigitalis.github.io/cibusedulia/';
     const ghPageUrl = (appSettings.githubPagesUrl && appSettings.githubPagesUrl.trim()) ? appSettings.githubPagesUrl.trim() : defaultGhUrl;
-    document.getElementById('srvCurrentUrl').innerText = ghPageUrl;
-    document.getElementById('srvQrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=6&data=${encodeURIComponent(ghPageUrl)}`;
+    const srvUrlEl = document.getElementById('srvCurrentUrl');
+    if (srvUrlEl) srvUrlEl.innerText = ghPageUrl;
+    const srvQrEl = document.getElementById('srvQrImg');
+    if (srvQrEl) srvQrEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=6&data=${encodeURIComponent(ghPageUrl)}`;
     const accEl = document.getElementById('ghAccountInput');
     const repoEl = document.getElementById('ghRepoInput');
     const fullUrlEl = document.getElementById('ghFullUrlInput');
     if (accEl && document.activeElement !== accEl) accEl.value = appSettings.githubAccount || 'ModusDigitalis';
     if (repoEl && document.activeElement !== repoEl) repoEl.value = appSettings.githubRepo || 'cibusedulia';
     if (fullUrlEl && document.activeElement !== fullUrlEl) fullUrlEl.value = ghPageUrl;
-    document.getElementById('srvRecipeCountBadge').innerText = `${allRecipes.length} ricette`;
-    document.getElementById('esp32SectionCard').style.display = appSettings.showEsp32Option ? 'block' : 'none';
-    document.getElementById('profRestName').value = appSettings.restaurantName;
-    document.getElementById('profChefName').value = appSettings.chefName;
-    document.getElementById('profShowEsp32').checked = !!appSettings.showEsp32Option;
+    const srvCntEl = document.getElementById('srvRecipeCountBadge');
+    if (srvCntEl) srvCntEl.innerText = `${allRecipes.length} ricette`;
+    const espCard = document.getElementById('esp32SectionCard');
+    if (espCard) espCard.style.display = 'none';
+    const profRestEl = document.getElementById('profRestName');
+    if (profRestEl) profRestEl.value = appSettings.restaurantName || '';
+    const profChefEl = document.getElementById('profChefName');
+    if (profChefEl) profChefEl.value = appSettings.chefName || '';
+    const profEspEl = document.getElementById('profShowEsp32');
+    if (profEspEl) profEspEl.checked = false;
 
     // Update count badge on Recipes screen
     const rBadge = document.getElementById('recipesCountBadge');
@@ -2938,10 +2650,9 @@
     const stTot = document.getElementById('statTotalRecipes');
     if (stTot) stTot.innerText = allRecipes.length;
     const stFav = document.getElementById('statFavRecipes');
-    if (stFav) stFav.innerText = allRecipes.filter(r => r.isFavorite).length;
-    const quickCount = allRecipes.filter(r => (r.prepTime || 0) <= 20).length;
+    if (stFav) stFav.innerText = '0';
     const quickEl = document.getElementById('statQuickPrepRecipes');
-    if (quickEl) quickEl.innerText = quickCount;
+    if (quickEl) quickEl.innerText = '0';
     const pendingTasks = allTasks.filter(t => !t.completed).length;
     const stPend = document.getElementById('statPendingTasks');
     if (stPend) stPend.innerText = pendingTasks;
@@ -3015,23 +2726,18 @@
     renderRecipes();
   }
 
-  function getCategoryRecipeCount(catKey) {
-    if (catKey === 'TUTTE') return allRecipes.length;
-    if (catKey === 'PREFERITI') return allRecipes.filter(r => r.isFavorite).length;
-    return allRecipes.filter(r => normalizeCategoryKey(r.categoryKey || r.category) === catKey).length;
+  function getCategoryRecipeCount(catName) {
+    const norm = normalizeCategoryKey(catName).toLowerCase();
+    return allRecipes.filter(r => getRecipeCategoryName(r).toLowerCase() === norm).length;
   }
 
   function renderCategoryChips() {
     const row = document.getElementById('categoryChipsRow');
-    const order = (Array.isArray(appSettings.categoryOrder) && appSettings.categoryOrder.length > 0)
-      ? appSettings.categoryOrder
-      : DEFAULT_CATEGORIES_ORDER;
-    row.innerHTML = order.map(rawKey => {
-      const key = normalizeCategoryKey(rawKey);
-      const label = getCategoryLabel(key);
-      const cnt = getCategoryRecipeCount(key);
-      const isSel = selectedCategory === key;
-      return `<div class="cat-chip ${isSel ? 'active' : ''}" onclick="selectCategory('${key}')">
+    if (!row) return;
+    const order = getAllRecipeCategories();
+    row.innerHTML = order.map(label => {
+      const cnt = getCategoryRecipeCount(label);
+      return `<div class="cat-chip" data-cat="${escHtml(label)}" onclick="toggleMacroCategory(this.dataset.cat)">
         <span>${escHtml(label)}</span>
         <span class="chip-count">${cnt}</span>
       </div>`;
@@ -3039,8 +2745,8 @@
   }
 
   function selectCategory(catKey) {
-    selectedCategory = normalizeCategoryKey(catKey);
-    renderCategoryChips();
+    const norm = normalizeCategoryKey(catKey);
+    if (norm) expandedMacrosWeb[norm] = true;
     renderRecipes();
   }
 
@@ -3067,61 +2773,108 @@
     updateGlobalUi();
   }
 
+  function buildRecipeCardSwipeHtml(r) {
+    const catName = getRecipeCategoryName(r);
+    const validImgUrl = (r.imageUrl && !(isStaticHostMode && r.imageUrl.startsWith('/api/'))) ? r.imageUrl : null;
+    const thumbHtml = validImgUrl
+      ? `<img src="${validImgUrl}" alt="${escHtml(r.title)}" loading="lazy" onerror="this.style.display='none'">`
+      : `<svg width="28" height="28" fill="none" stroke="var(--primary)" stroke-width="1.8" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`;
+    const innerCard = isGridView
+      ? `<div class="recipe-card-grid" onclick="openRecipeDetail('${escHtml(r.id)}')">
+          <div class="recipe-thumb-grid">
+            ${thumbHtml}
+            <div class="grid-scrim"></div>
+            <span class="grid-overlay-cat">${escHtml(catName)}</span>
+          </div>
+          <div style="padding:12px;">
+            <div class="recipe-title" style="font-size:14.5px;">${escHtml(r.title)}</div>
+          </div>
+        </div>`
+      : `<div class="recipe-card-list" onclick="openRecipeDetail('${escHtml(r.id)}')">
+          <div class="recipe-thumb-list">${thumbHtml}</div>
+          <div class="recipe-card-body">
+            <div class="badge-row">
+              <span class="cat-badge">${escHtml(catName)}</span>
+            </div>
+            <div class="recipe-title">${escHtml(r.title)}</div>
+          </div>
+        </div>`;
+    return `<div class="swipe-wrap" data-swipe-type="recipe" data-drag-type="recipe" data-id="${escHtml(r.id)}" data-label="${escHtml(r.title)}">
+      <div class="swipe-bg edit">✎ Modifica</div>
+      <div class="swipe-bg del">🗑 Elimina</div>
+      <div class="swipe-fg">${innerCard}</div>
+    </div>`;
+  }
+
+  function toggleMacroCategory(catName) {
+    const next = !expandedMacrosWeb[catName];
+    expandedMacrosWeb[catName] = next;
+    if (!next) {
+      macroSearchOpenWeb[catName] = false;
+      macroSearchQueriesWeb[catName] = "";
+    }
+    renderRecipes();
+  }
+
+  function toggleMacroSearch(catName, ev) {
+    if (ev) ev.stopPropagation();
+    const next = !macroSearchOpenWeb[catName];
+    macroSearchOpenWeb[catName] = next;
+    if (!next) macroSearchQueriesWeb[catName] = "";
+    renderRecipes();
+    if (next) {
+      setTimeout(() => {
+        const input = document.querySelector(`.macro-search-input[data-cat="${CSS.escape(catName)}"]`);
+        if (input) input.focus();
+      }, 40);
+    }
+  }
+
+  function onMacroSearchInput(catName, val) {
+    macroSearchQueriesWeb[catName] = val;
+    const listWrap = document.querySelector(`.macro-children-wrap[data-cat="${CSS.escape(catName)}"]`);
+    if (!listWrap) { renderRecipes(); return; }
+    const sortEl = document.getElementById('sortSelect');
+    const sort = sortEl ? sortEl.value : 'RECENTI';
+    let list = allRecipes.filter(r => getRecipeCategoryName(r).toLowerCase() === catName.toLowerCase());
+    if (sort === 'NOME_AZ') list.sort((a, b) => a.title.localeCompare(b.title));
+    else if (sort !== 'MANUALE') list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    const q = (val || '').trim().toLowerCase();
+    if (q) {
+      list = list.filter(r =>
+        (r.title || '').toLowerCase().includes(q) ||
+        (r.ingredients || []).some(i => (i.name || '').toLowerCase().includes(q))
+      );
+    }
+    if (list.length === 0) {
+      listWrap.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--card);border:1px solid var(--border);border-radius:14px;color:var(--text-muted);font-size:13px;">
+        <span>${q ? 'Nessun risultato' : 'Nessuna ricetta'}</span>
+        <button class="btn btn-tint" style="padding:6px 12px;font-size:12px;" data-cat="${escHtml(catName)}" onclick="openRecipeEditor(null, this.dataset.cat)">+ Aggiungi</button>
+      </div>`;
+    } else {
+      listWrap.innerHTML = `<div class="${isGridView ? 'macro-children-grid' : 'macro-children'}">${list.map(buildRecipeCardSwipeHtml).join('')}</div>`;
+    }
+  }
+
   function renderRecipes() {
     const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
-    const sort = document.getElementById('sortSelect').value;
+    const sortEl = document.getElementById('sortSelect');
+    const sort = sortEl ? sortEl.value : 'RECENTI';
 
-    let list = allRecipes.slice();
-    if (selectedCategory === 'PREFERITI') {
-      list = list.filter(r => !!r.isFavorite);
-    } else if (selectedCategory !== 'TUTTE') {
-      list = list.filter(r => normalizeCategoryKey(r.categoryKey || r.category) === selectedCategory);
-    }
-    if (onlyQuickPrepWeb) {
-      list = list.filter(r => (r.prepTime || 0) <= 20);
-    }
-    if (q) {
-      const terms = q.split(',').map(t => t.trim()).filter(Boolean);
-      list = list.filter(r => terms.every(term =>
-        (r.title || '').toLowerCase().includes(term) ||
-        (r.description || '').toLowerCase().includes(term) ||
-        (r.station || '').toLowerCase().includes(term) ||
-        (r.notes || '').toLowerCase().includes(term) ||
-        (r.ingredients || []).some(i => (i.name || '').toLowerCase().includes(term))
-      ));
-    }
-
+    let sortedAll = allRecipes.slice();
     if (sort === 'MANUALE') {
       // Preserve current manual order
     } else if (sort === 'NOME_AZ') {
-      list.sort((a, b) => a.title.localeCompare(b.title));
-    } else if (sort === 'TEMPO_PREP') {
-      list.sort((a, b) => (a.prepTime || 0) - (b.prepTime || 0));
-    } else if (sort === 'PORZIONI') {
-      list.sort((a, b) => (b.servings || 0) - (a.servings || 0));
+      sortedAll.sort((a, b) => a.title.localeCompare(b.title));
     } else {
-      list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-    }
-
-    const catLabel = getCategoryLabel(selectedCategory);
-    const hdrEl = document.getElementById('recipesCountHeader');
-    if (hdrEl) {
-      hdrEl.innerText = selectedCategory === 'TUTTE'
-        ? `Tutte le ricette (${list.length})`
-        : `${catLabel} (${list.length})`;
+      sortedAll.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     }
 
     const filterBar = document.getElementById('recipesActiveFilterBar');
     if (filterBar) {
       const pills = [];
-      if (selectedCategory !== 'TUTTE') {
-        pills.push(`<span class="active-filter-pill" onclick="selectCategory('TUTTE')">${escHtml(catLabel)} ✕</span>`);
-      }
-      if (onlyQuickPrepWeb) {
-        pills.push(`<span class="active-filter-pill" onclick="toggleQuickPrepWeb()">≤ 20 min ✕</span>`);
-      }
       if (sort !== 'RECENTI') {
-        const sNames = { MANUALE: 'Manuale', NOME_AZ: 'A-Z', TEMPO_PREP: 'Tempo', PORZIONI: 'Porzioni' };
+        const sNames = { MANUALE: 'Manuale', NOME_AZ: 'A-Z' };
         pills.push(`<span class="active-filter-pill" onclick="setRecipeSortWeb('RECENTI')">Ordine: ${sNames[sort] || sort} ✕</span>`);
       }
       filterBar.style.display = pills.length ? 'flex' : 'none';
@@ -3129,67 +2882,92 @@
     }
 
     const cont = document.getElementById('recipesContainer');
-    cont.className = isGridView ? 'recipes-grid' : 'recipes-list';
 
-    if (list.length === 0) {
-      cont.className = 'recipes-list';
-      cont.innerHTML = `
-        <div style="text-align:center;padding:42px 20px;background:var(--card);border:1px solid var(--border);border-radius:18px;">
-          <div style="font-size:16px;font-weight:800;margin-bottom:10px;">Nessuna ricetta</div>
-          <button class="btn btn-primary" onclick="openRecipeEditor(null)">+ Nuova ricetta</button>
+    // GENERAL SEARCH MODE (searches across ALL macros)
+    if (q) {
+      const terms = q.split(',').map(t => t.trim()).filter(Boolean);
+      const list = sortedAll.filter(r => terms.every(term =>
+        (r.title || '').toLowerCase().includes(term) ||
+        getRecipeCategoryName(r).toLowerCase().includes(term) ||
+        (r.ingredients || []).some(i => (i.name || '').toLowerCase().includes(term))
+      ));
+      cont.className = isGridView ? 'recipes-grid' : 'recipes-list';
+      if (list.length === 0) {
+        cont.className = 'recipes-list';
+        cont.innerHTML = `<div style="text-align:center;padding:42px 20px;background:var(--card);border:1px solid var(--border);border-radius:18px;">
+          <div style="font-size:16px;font-weight:800;">Nessuna ricetta trovata</div>
         </div>`;
+        return;
+      }
+      cont.innerHTML = list.map(buildRecipeCardSwipeHtml).join('');
       return;
     }
 
-    cont.innerHTML = list.map(r => {
-      const validImgUrl = (r.imageUrl && !(isStaticHostMode && r.imageUrl.startsWith('/api/'))) ? r.imageUrl : null;
-      const thumbHtml = validImgUrl
-        ? `<img src="${validImgUrl}" alt="${escHtml(r.title)}" loading="lazy" onerror="this.style.display='none'">`
-        : `<svg width="28" height="28" fill="none" stroke="var(--primary)" stroke-width="1.8" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`;
-      const starColor = r.isFavorite ? '#FBBF24' : 'var(--text-muted)';
-      const starChar = r.isFavorite ? '★' : '☆';
-      const innerCard = isGridView
-        ? `<div class="recipe-card-grid" onclick="openRecipeDetail('${escHtml(r.id)}')">
-            <div class="recipe-thumb-grid">
-              ${thumbHtml}
-              <div class="grid-scrim"></div>
-              <span class="grid-overlay-cat">${escHtml(r.category)}</span>
-              <div class="grid-overlay-actions">
-                <button class="grid-overlay-btn" style="color:${r.isFavorite ? '#FBBF24' : '#fff'};" onclick="toggleFavoriteRecipe('${escHtml(r.id)}', event)" title="Preferito">${starChar}</button>
-              </div>
-            </div>
-            <div style="padding:12px;">
-              <div class="recipe-title" style="font-size:14.5px;">${escHtml(r.title)}</div>
-              <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-sec);font-weight:700;margin-top:4px;">
-                <span style="color:var(--primary);">${r.prepTime}m</span>
-                <span>${r.servings} p.</span>
-              </div>
-            </div>
-          </div>`
-        : `<div class="recipe-card-list" onclick="openRecipeDetail('${escHtml(r.id)}')">
-            <div class="recipe-thumb-list">${thumbHtml}</div>
-            <div class="recipe-card-body">
-              <div class="badge-row">
-                <div class="badge-group">
-                  <span class="cat-badge">${escHtml(r.category)}</span>
-                  <span class="ing-badge">${(r.ingredients || []).length} ingr.</span>
-                </div>
-                <button class="more-dots-btn" style="color:${starColor};font-size:17px;" onclick="toggleFavoriteRecipe('${escHtml(r.id)}', event)" title="Preferito">${starChar}</button>
-              </div>
-              <div class="recipe-title">${escHtml(r.title)}</div>
-              <div class="meta-row">
-                <span class="meta-item"><span style="color:var(--primary);font-weight:800;">${r.prepTime}m</span></span>
-                <span class="meta-item">${r.servings} p.</span>
-              </div>
-            </div>
-          </div>`;
+    // CUSTOMIZABLE MACRO ACCORDION MODE
+    cont.className = 'recipes-list';
+    const categories = getAllRecipeCategories();
+    const macrosHtml = categories.map(catName => {
+      const catRecipesAll = sortedAll.filter(r => getRecipeCategoryName(r).toLowerCase() === catName.toLowerCase());
+      const isOpen = !!expandedMacrosWeb[catName];
+      const isSrchOpen = !!macroSearchOpenWeb[catName];
+      const mq = (macroSearchQueriesWeb[catName] || '').trim().toLowerCase();
+      const filteredCat = mq
+        ? catRecipesAll.filter(r =>
+            (r.title || '').toLowerCase().includes(mq) ||
+            (r.ingredients || []).some(i => (i.name || '').toLowerCase().includes(mq))
+          )
+        : catRecipesAll;
 
-      return `<div class="swipe-wrap" data-swipe-type="recipe" data-drag-type="recipe" data-id="${escHtml(r.id)}" data-label="${escHtml(r.title)}">
-        <div class="swipe-bg edit">✎ Modifica</div>
-        <div class="swipe-bg del">🗑 Elimina</div>
-        <div class="swipe-fg">${innerCard}</div>
+      const actionsHtml = isOpen
+        ? `<button class="macro-action-btn ${isSrchOpen ? 'active' : ''}" data-cat="${escHtml(catName)}" onclick="toggleMacroSearch(this.dataset.cat, event)" title="Cerca in ${escHtml(catName)}" aria-label="Cerca in ${escHtml(catName)}">
+            ${isSrchOpen
+              ? '✕'
+              : '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>'}
+           </button>
+           <button class="macro-action-btn" data-cat="${escHtml(catName)}" onclick="event.stopPropagation();openRecipeEditor(null, this.dataset.cat)" title="Nuova ricetta in ${escHtml(catName)}" aria-label="Nuova ricetta in ${escHtml(catName)}">
+            <span class="macro-action-add">+</span>
+           </button>`
+        : '';
+
+      const searchBoxHtml = (isOpen && isSrchOpen)
+        ? `<div class="macro-search-box" onclick="event.stopPropagation()">
+            <input type="text" class="macro-search-input" data-cat="${escHtml(catName)}" placeholder="Cerca in ${escHtml(catName)}..." value="${escHtml(macroSearchQueriesWeb[catName] || '')}" oninput="onMacroSearchInput(this.dataset.cat, this.value)">
+          </div>`
+        : '';
+
+      const childrenHtml = isOpen
+        ? `<div class="macro-children-wrap" data-cat="${escHtml(catName)}" style="margin-top:6px;">
+            ${filteredCat.length === 0
+              ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--card);border:1px solid var(--border);border-radius:14px;color:var(--text-muted);font-size:13px;">
+                  <span>${mq ? 'Nessun risultato' : 'Nessuna ricetta'}</span>
+                  <button class="btn btn-tint" style="padding:6px 12px;font-size:12px;" data-cat="${escHtml(catName)}" onclick="openRecipeEditor(null, this.dataset.cat)">+ Aggiungi</button>
+                </div>`
+              : `<div class="${isGridView ? 'macro-children-grid' : 'macro-children'}">${filteredCat.map(buildRecipeCardSwipeHtml).join('')}</div>`}
+          </div>`
+        : '';
+
+      return `<div style="margin-bottom:2px;">
+        <div class="swipe-wrap" data-swipe-type="macro" data-id="${escHtml(catName)}" data-label="${escHtml(catName)}" data-drop-recipe-cat="${escHtml(catName)}">
+          <div class="swipe-bg edit">✎ Rinomina</div>
+          <div class="swipe-bg del">🗑 Elimina</div>
+          <div class="swipe-fg">
+            <div class="macro-card ${isOpen ? 'open' : ''}">
+              <div class="macro-hdr-row" data-cat="${escHtml(catName)}" onclick="toggleMacroCategory(this.dataset.cat)">
+                <span class="macro-chevron">${isOpen ? '▼' : '▶'}</span>
+                <span class="macro-title">${escHtml(catName)}</span>
+                <span class="macro-count">${catRecipesAll.length}</span>
+                ${actionsHtml}
+              </div>
+              ${searchBoxHtml}
+            </div>
+          </div>
+        </div>
+        ${childrenHtml}
       </div>`;
     }).join('');
+
+    const footerBtn = `<button class="btn btn-surface" style="width:100%;justify-content:center;padding:13px;border-radius:14px;color:var(--primary);font-weight:800;margin-top:4px;" onclick="openCategoryOrderModal()">+ Nuova categoria</button>`;
+    cont.innerHTML = macrosHtml + footerBtn;
   }
 
   function setRecipeSortWeb(val) {
@@ -3221,9 +2999,6 @@
   }
 
   function renderRecipeDetail(r) {
-    const baseServ = Math.max(1, r.servings || 4);
-    const factor = detailCustomRatio !== null ? detailCustomRatio : (detailServings / baseServ);
-
     const validHeroImg = (r.imageUrl && !(isStaticHostMode && r.imageUrl.startsWith('/api/'))) ? r.imageUrl : null;
     const heroHtml = validHeroImg
       ? `<div style="position:relative;height:245px;margin:-16px -18px 18px -18px;overflow:hidden;background:var(--surface);">
@@ -3232,48 +3007,10 @@
          </div>`
       : '';
 
-    const allergensHtml = (r.allergens && r.allergens.length > 0)
-      ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0;">
-           ${r.allergens.map(a => `<span style="background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.45);color:#FCA5A5;padding:4px 10px;border-radius:10px;font-size:11px;font-weight:800;">⚠️ ${escHtml(a)}</span>`).join('')}
-         </div>`
-      : '';
-
-    const mepHtml = (r.miseEnPlace && r.miseEnPlace.trim().length > 0)
-      ? `<div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px;margin-top:14px;">
-           <div style="color:var(--primary);font-size:13px;font-weight:800;margin-bottom:4px;">🔪 Mise en place preliminare</div>
-           <div style="font-size:13px;color:var(--text-sec);line-height:1.5;">${escHtml(r.miseEnPlace)}</div>
-         </div>`
-      : '';
-
-    const totalIngs = (r.ingredients || []).length;
-    const checkedIngsCount = Object.keys(checkedDetailIngs).filter(k => checkedDetailIngs[k]).length;
-
-    let totalScaledGrams = 0;
-    let flourGrams = 0;
-    (r.ingredients || []).forEach(ing => {
-      const g = ingToGrams((ing.amount || 0) * factor, ing.unit);
-      if (g !== null) {
-        totalScaledGrams += g;
-        const nm = (ing.name || '').toLowerCase();
-        if (nm.includes('farina') || nm.includes('semola') || nm.includes('manitoba')) {
-          flourGrams += g;
-        }
-      }
-    });
-    const perPortionGrams = detailServings > 0 ? Math.round(totalScaledGrams / detailServings) : 0;
-    const pctRefGrams = flourGrams > 0 ? flourGrams : totalScaledGrams;
-
     const ingsHtml = (r.ingredients || []).map((ing, idx) => {
-      const scaled = ing.amount * factor;
-      const fmtAmt = (Math.abs(scaled - Math.round(scaled)) < 0.05) ? Math.round(scaled) : scaled.toFixed(1);
+      const amt = ing.amount;
+      const fmtAmt = (Math.abs(amt - Math.round(amt)) < 0.05) ? Math.round(amt) : Number(amt).toFixed(1);
       const isChk = !!checkedDetailIngs[idx];
-      let pctBadge = '';
-      if (detailShowPctMode && pctRefGrams > 0) {
-        const g = ingToGrams(scaled, ing.unit);
-        if (g !== null) {
-          pctBadge = `<span style="font-size:10px;color:var(--text-muted);display:block;text-align:right;">${((g / pctRefGrams) * 100).toFixed(1)}%</span>`;
-        }
-      }
       return `
         <div class="swipe-wrap compact" data-swipe-type="detail_ing" data-drag-type="detail_ing" data-id="${idx}" data-recipe-id="${escHtml(r.id)}" data-label="${escHtml(ing.name)}">
           <div class="swipe-bg edit">✎ Modifica</div>
@@ -3281,14 +3018,10 @@
           <div class="swipe-fg" onclick="toggleDetailIng(${idx})" style="display:flex;justify-content:space-between;align-items:center;padding:13px 14px;border-bottom:1px solid var(--border);cursor:pointer;opacity:${isChk ? '0.52' : '1'};">
             <div style="display:flex;align-items:center;gap:12px;">
               <span style="width:22px;height:22px;border-radius:7px;border:2px solid ${isChk ? 'var(--primary)' : 'var(--text-muted)'};background:${isChk ? 'var(--primary)' : 'transparent'};display:inline-flex;align-items:center;justify-content:center;color:var(--on-primary);font-size:12px;font-weight:900;">${isChk ? '✓' : ''}</span>
-              <div>
-                <div style="font-size:15px;font-weight:700;${isChk ? 'text-decoration:line-through;' : ''}">${escHtml(ing.name)}</div>
-                ${ing.note ? `<div style="font-size:11px;color:var(--text-muted);">${escHtml(ing.note)}</div>` : ''}
-              </div>
+              <div style="font-size:15px;font-weight:700;${isChk ? 'text-decoration:line-through;' : ''}">${escHtml(ing.name)}</div>
             </div>
-            <div onclick="event.stopPropagation();promptScaleByIngredient(${idx})" title="Tocca per ricalcolare tutta la ricetta da questo ingrediente" style="background:var(--primary-tint);border:1px solid rgba(16,185,129,0.28);padding:4px 9px;border-radius:9px;cursor:pointer;">
+            <div style="background:var(--primary-tint);border:1px solid rgba(16,185,129,0.28);padding:4px 9px;border-radius:9px;">
               <div style="font-size:14.5px;font-weight:900;color:var(--primary);font-variant-numeric:tabular-nums;">${fmtAmt} ${escHtml(ing.unit)}</div>
-              ${pctBadge}
             </div>
           </div>
         </div>`;
@@ -3296,9 +3029,6 @@
 
     const stepsHtml = (r.steps || []).map((stp, idx) => {
       const isDone = !!checkedDetailSteps[idx];
-      const timerBtn = (stp.timer && stp.timer > 0)
-        ? `<button class="btn btn-tint no-print" style="margin-top:9px;padding:6px 11px;font-size:11px;" onclick="event.stopPropagation();startKitchenTimer(${stp.timer}, '${escHtml(r.title)} - Fase ${stp.number}')">⏱ Avvia Timer ${stp.timer} min</button>`
-        : '';
       return `
         <div class="swipe-wrap" data-swipe-type="detail_step" data-drag-type="detail_step" data-id="${idx}" data-recipe-id="${escHtml(r.id)}" data-label="Passo ${stp.number}">
           <div class="swipe-bg edit">✎ Modifica</div>
@@ -3306,110 +3036,43 @@
           <div class="swipe-fg" onclick="toggleDetailStep(${idx})" style="background:var(--card);border:1px solid ${isDone ? 'var(--primary)' : 'var(--border)'};border-radius:16px;padding:15px;cursor:pointer;">
             <div style="display:flex;gap:12px;align-items:flex-start;">
               <div style="width:30px;height:30px;border-radius:10px;background:${isDone ? 'var(--primary)' : 'var(--primary-tint)'};color:${isDone ? 'var(--on-primary)' : 'var(--primary)'};display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;flex-shrink:0;">
-                ${isDone ? '✓' : stp.number}
+                ${isDone ? '✓' : (idx + 1)}
               </div>
-              <div style="flex:1;">
-                <div style="font-size:14px;line-height:1.55;color:${isDone ? 'var(--text-muted)' : 'var(--text)'};${isDone ? 'text-decoration:line-through;' : ''}">${escHtml(stp.instruction)}</div>
-                ${timerBtn}
-              </div>
+              <div style="flex:1;font-size:14px;line-height:1.55;color:${isDone ? 'var(--text-muted)' : 'var(--text)'};${isDone ? 'text-decoration:line-through;' : ''}">${escHtml(stp.instruction)}</div>
             </div>
           </div>
         </div>`;
     }).join('');
 
-    const notesHtml = (r.notes && r.notes.trim().length > 0)
-      ? `<div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:15px;margin-top:16px;">
-           <div style="color:var(--primary);font-size:13px;font-weight:800;margin-bottom:4px;">👨‍🍳 Note dello Chef</div>
-           <div style="font-size:13px;color:var(--text-sec);line-height:1.5;">${escHtml(r.notes)}</div>
-         </div>`
-      : '';
-
-    const weightSummaryLine = totalScaledGrams > 0
-      ? `<div style="font-size:11px;color:var(--primary);font-weight:800;margin-top:2px;">⚖️ Tot: ${totalScaledGrams >= 1000 ? (totalScaledGrams / 1000).toFixed(2) + ' kg' : Math.round(totalScaledGrams) + ' g'} • ~${perPortionGrams} g/porz.</div>`
-      : '';
-
     document.getElementById('detailContent').innerHTML = `
       ${heroHtml}
-      <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;position:relative;z-index:2;${r.imageUrl ? 'margin-top:-225px;margin-bottom:185px;' : ''}">
+      <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;position:relative;z-index:2;${validHeroImg ? 'margin-top:-225px;margin-bottom:185px;' : ''}">
         <button class="circle-btn" style="background:rgba(10,15,13,0.82);backdrop-filter:blur(8px);color:#fff;" onclick="switchMainTab('RECIPES')" title="Indietro">
           <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
         </button>
         <div style="display:flex;gap:8px;">
-          <button class="circle-btn" style="background:rgba(10,15,13,0.82);backdrop-filter:blur(8px);color:${r.isFavorite ? '#FBBF24' : '#fff'};font-size:18px;" onclick="toggleFavoriteRecipe('${r.id}', event)" title="Preferito">${r.isFavorite ? '★' : '☆'}</button>
-          <button class="circle-btn" style="background:rgba(10,15,13,0.82);backdrop-filter:blur(8px);color:#fff;" onclick="openRecipeEditor('${r.id}')" title="Modifica">✏️</button>
-          <button class="circle-btn" style="background:rgba(10,15,13,0.82);backdrop-filter:blur(8px);color:#fff;" onclick="window.print()" title="Stampa / PDF">🖨️</button>
-          <button class="circle-btn" style="background:rgba(10,15,13,0.82);backdrop-filter:blur(8px);color:#fff;" onclick="openRecipeContextModal('${r.id}')" title="Altre opzioni">⋮</button>
+          <button class="circle-btn" style="background:rgba(10,15,13,0.82);backdrop-filter:blur(8px);color:#fff;" onclick="openRecipeEditor('${escHtml(r.id)}')" title="Modifica">✏️</button>
+          <button class="circle-btn" style="background:rgba(10,15,13,0.82);backdrop-filter:blur(8px);color:#fff;" onclick="duplicateRecipeNow('${escHtml(r.id)}')" title="Duplica">📋</button>
+          <button class="circle-btn" style="background:rgba(10,15,13,0.82);backdrop-filter:blur(8px);color:#F87171;" onclick="deleteRecipeNow('${escHtml(r.id)}')" title="Elimina">🗑️</button>
         </div>
       </div>
 
-      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+      <div style="margin-bottom:8px;">
         <span class="cat-badge">${escHtml(r.category)}</span>
-        <span class="ing-badge">${escHtml(r.station)}</span>
-        <span class="ing-badge">⏱ ${r.prepTime}m</span>
-        <span class="ing-badge">👥 ${r.servings} porz.</span>
-        <span class="ing-badge">🥣 ${(r.ingredients || []).length} ingr.</span>
       </div>
-
-      <h1 style="font-size:25px;font-weight:900;letter-spacing:-0.5px;margin:0 0 6px 0;">${escHtml(r.title)}</h1>
-      <p style="font-size:13.5px;color:var(--text-sec);margin:0;line-height:1.5;">${escHtml(r.description || '')}</p>
-
-      <div class="no-print" style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;">
-        <button class="btn btn-primary" style="flex:1.25;padding:9px 8px;font-size:11.5px;" onclick="startCookingMode('${r.id}')">▶ Passo-Passo</button>
-        <button class="btn btn-tint" style="flex:1.05;padding:9px 8px;font-size:11.5px;" onclick="quickPlanFromDetail('${r.id}')">📅 In Linea (${detailServings})</button>
-        <button class="btn btn-surface" style="flex:0.95;padding:9px 8px;font-size:11.5px;" onclick="openRecipeEditor('${r.id}')">✏️ Modifica</button>
-        <button class="btn btn-surface" style="flex:0.85;padding:9px 8px;font-size:11.5px;" onclick="duplicateRecipeNow('${r.id}')">📋 Duplica</button>
-      </div>
-
-      ${allergensHtml}
-      ${mepHtml}
+      <h1 style="font-size:25px;font-weight:900;letter-spacing:-0.5px;margin:0 0 18px 0;">${escHtml(r.title)}</h1>
 
       <div class="detail-split-grid">
         <div class="detail-col-left">
-          <div style="background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:15px;margin:18px 0;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-              <div>
-                <div style="font-size:15px;font-weight:800;">Resa / Moltiplicatore Porzioni</div>
-                <div style="font-size:11px;color:var(--text-muted);">Base: ${baseServ} porzioni${(detailServings !== baseServ || detailCustomRatio !== null) ? ` • <a href="javascript:void(0)" onclick="detailCustomRatio=null;setDetailServings(${baseServ})" style="color:var(--primary);font-weight:800;text-decoration:none;">Ripristina (${factor.toFixed(2)}x)</a>` : ''}</div>
-                ${weightSummaryLine}
-              </div>
-              <div style="display:flex;align-items:center;gap:8px;">
-                <button class="circle-btn no-print" style="width:36px;height:36px;" onclick="changeDetailServings(-1)">−</button>
-                <input type="number" value="${detailServings}" onchange="setDetailServings(this.value)" style="width:62px;text-align:center;background:var(--card);border:1.5px solid var(--primary);color:var(--primary);font-weight:900;font-size:16px;border-radius:10px;padding:6px;">
-                <button class="circle-btn primary no-print" style="width:36px;height:36px;" onclick="changeDetailServings(1)">+</button>
-              </div>
-            </div>
-            <div class="no-print" style="display:flex;gap:6px;overflow-x:auto;">
-              ${[1, 2, 4, 6, 10, 25, 50, 100].map(p => `<button class="btn ${detailServings === p && detailCustomRatio === null ? 'btn-primary' : 'btn-surface'}" style="padding:6px 10px;font-size:11px;flex:1;" onclick="detailCustomRatio=null;setDetailServings(${p})">${p}x</button>`).join('')}
-            </div>
-          </div>
-
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
-            <div>
-              <h3 style="margin:0;font-size:18px;font-weight:800;">Ingredienti (${checkedIngsCount}/${totalIngs})</h3>
-              <div style="font-size:10.5px;color:var(--text-muted);">Tocca una dose per ricalcolare tutta la ricetta</div>
-            </div>
-            <div class="no-print" style="display:flex;gap:5px;">
-              ${(checkedIngsCount > 0 || Object.values(checkedDetailSteps).some(Boolean)) ? `<button class="btn btn-surface" style="padding:5px 8px;font-size:11px;" onclick="resetDetailChecks('${r.id}')">↺</button>` : ''}
-              <button class="btn ${detailShowPctMode ? 'btn-primary' : 'btn-surface'}" style="padding:5px 8px;font-size:11px;" onclick="toggleDetailPctMode()" title="Percentuali panificazione / peso">⚖️ %</button>
-              <button class="btn btn-surface" style="padding:5px 8px;font-size:11px;" onclick="speakScaledIngredients('${r.id}')" title="Detta ingredienti a voce">🔊</button>
-              <button class="btn btn-surface" style="padding:5px 9px;font-size:11px;" onclick="copyScaledIngredients('${r.id}')">📋 Copia</button>
-            </div>
-          </div>
-          <div style="background:var(--card);border:1px solid var(--border);border-radius:18px;overflow:hidden;margin-bottom:10px;">
-            ${ingsHtml}
+          <h3 style="margin:0 0 10px 0;font-size:18px;font-weight:800;">Ingredienti</h3>
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:18px;overflow:hidden;margin-bottom:14px;">
+            ${ingsHtml || '<div style="padding:14px;color:var(--text-muted);font-size:13px;">Nessun ingrediente</div>'}
           </div>
         </div>
 
-        <div class="detail-col-right" style="margin-top:18px;">
-          <h3 style="margin:0 0 10px 0;font-size:18px;font-weight:800;">Procedimento Operativo (${(r.steps || []).length} fasi)</h3>
-          ${stepsHtml}
-
-          ${notesHtml}
-
-          <div class="no-print" style="display:flex;gap:10px;margin-top:22px;">
-            <button class="btn btn-surface" style="flex:1;" onclick="duplicateRecipeNow('${r.id}')">📋 Crea Copia</button>
-            <button class="btn btn-tint" style="flex:1;" onclick="exportSingleRecipeTxt('${r.id}')">📄 Esporta .TXT</button>
-          </div>
+        <div class="detail-col-right" style="margin-top:8px;">
+          <h3 style="margin:0 0 10px 0;font-size:18px;font-weight:800;">Passaggi</h3>
+          ${stepsHtml || '<div style="padding:14px;background:var(--card);border:1px solid var(--border);border-radius:16px;color:var(--text-muted);font-size:13px;">Nessun passaggio</div>'}
         </div>
       </div>
     `;
@@ -3597,9 +3260,7 @@
     const r = allRecipes.find(x => x.id === id);
     if (!r) return;
     document.getElementById('ctxRecipeTitle').innerText = r.title;
-    document.getElementById('ctxRecipeMeta').innerText = `${r.category} • ${r.servings} porzioni • ${r.prepTime} min`;
-    const favBtn = document.getElementById('ctxFavBtn');
-    if (favBtn) favBtn.innerText = r.isFavorite ? '★ Rimuovi dai Preferiti' : '☆ Aggiungi ai Preferiti';
+    document.getElementById('ctxRecipeMeta').innerText = r.category || '';
     document.getElementById('recipeContextModal').classList.add('open');
   }
   function closeRecipeContextModal() { document.getElementById('recipeContextModal').classList.remove('open'); }
@@ -3620,7 +3281,7 @@
     const r = allRecipes.find(x => x.id === id);
     showConfirmModal(
       "Elimina Ricetta",
-      `Vuoi eliminare definitivamente "${r ? r.title : 'questa scheda'}" dal ricettario di brigata?`,
+      `Vuoi eliminare "${r ? r.title : 'questa ricetta'}"?`,
       async () => {
         await postFormAction({ type: 'delete_recipe', id });
         await loadAllData(false);
@@ -3630,33 +3291,35 @@
     );
   }
 
-  function openRecipeEditor(recipeId) {
+  function openRecipeEditor(recipeId, presetCategory) {
     editingRecipeId = recipeId;
     edImageBase64 = "";
     edRemoveImage = false;
     document.getElementById('aiEnhancementNotice').style.display = 'none';
 
     const r = recipeId ? allRecipes.find(x => x.id === recipeId) : null;
-    document.getElementById('editorScreenTitle').innerText = r ? "Modifica Scheda" : "Nuova Ricetta";
+    document.getElementById('editorScreenTitle').innerText = r ? "Modifica Ricetta" : "Nuova Ricetta";
     document.getElementById('edTitle').value = r ? r.title : "";
-    document.getElementById('edStation').value = r ? (r.stationKey || "PRIMI") : "PRIMI";
-    document.getElementById('edPrepTime').value = r ? r.prepTime : 20;
-    document.getElementById('edServings').value = r ? r.servings : 4;
-    document.getElementById('edDescription').value = r ? (r.description || "") : "";
-    document.getElementById('edMiseEnPlace').value = r ? (r.miseEnPlace || "") : "";
-    document.getElementById('edNotes').value = r ? (r.notes || "") : "";
+    const elSt = document.getElementById('edStation'); if (elSt) elSt.value = r ? (r.stationKey || "PRIMI") : "PRIMI";
+    const elPt = document.getElementById('edPrepTime'); if (elPt) elPt.value = r ? r.prepTime : 20;
+    const elSv = document.getElementById('edServings'); if (elSv) elSv.value = r ? r.servings : 4;
+    const elDs = document.getElementById('edDescription'); if (elDs) elDs.value = r ? (r.description || "") : "";
+    const elMp = document.getElementById('edMiseEnPlace'); if (elMp) elMp.value = r ? (r.miseEnPlace || "") : "";
+    const elNt = document.getElementById('edNotes'); if (elNt) elNt.value = r ? (r.notes || "") : "";
 
-    edSelectedCategory = r ? normalizeCategoryKey(r.categoryKey || r.category || "PRIMI") : "PRIMI";
-    if (edSelectedCategory === "TUTTE" || edSelectedCategory === "PREFERITI") edSelectedCategory = "PRIMI";
+    const allCats = getAllRecipeCategories();
+    edSelectedCategory = r
+      ? getRecipeCategoryName(r)
+      : (normalizeCategoryKey(presetCategory) || allCats[0] || "Primi");
     edSelectedAllergens = r ? (r.allergenKeys || []).slice() : [];
     edIngredients = r ? (r.ingredients || []).map(i => Object.assign({}, i)) : [];
     edSteps = r ? (r.steps || []).map(s => Object.assign({}, s)) : [];
 
-    const hasAdvanced = !!(r && ((r.miseEnPlace && r.miseEnPlace.trim()) || (r.notes && r.notes.trim()) || (r.allergenKeys && r.allergenKeys.length > 0)));
+    const hasAdvanced = false;
     const advBox = document.getElementById('editorAdvancedBox');
     const advArr = document.getElementById('editorAdvancedArrow');
     if (advBox) advBox.style.display = hasAdvanced ? 'block' : 'none';
-    if (advArr) advArr.innerText = hasAdvanced ? '▲' : '▼';
+    if (advArr) advArr.innerText = '▼';
 
     if (r && r.imageUrl) {
       document.getElementById('editorPhotoPreviewImg').src = r.imageUrl;
@@ -3692,15 +3355,31 @@
   }
 
   function renderEditorCategoryChips() {
-    const cats = CATEGORIES_MAP.filter(c => c.key !== 'TUTTE' && c.key !== 'PREFERITI');
-    document.getElementById('edCategoryChips').innerHTML = cats.map(c => {
-      const isSel = c.key === edSelectedCategory;
-      return `<div class="cat-chip ${isSel ? 'active' : ''}" onclick="edSelectedCategory='${c.key}';renderEditorCategoryChips()">${c.label}</div>`;
+    const cats = getAllRecipeCategories();
+    if (edSelectedCategory && !cats.some(c => c.toLowerCase() === edSelectedCategory.toLowerCase())) {
+      cats.push(edSelectedCategory);
+    }
+    const chipsHtml = cats.map(c => {
+      const isSel = c.toLowerCase() === (edSelectedCategory || "").toLowerCase();
+      return `<div class="cat-chip ${isSel ? 'active' : ''}" data-cat="${escHtml(c)}" onclick="edSelectedCategory=this.dataset.cat;renderEditorCategoryChips()">${escHtml(c)}</div>`;
     }).join('');
+    const addBtn = `<div class="cat-chip" style="border-color:var(--primary);color:var(--primary);background:var(--primary-tint);" onclick="promptAddCategoryInEditor()">+ Nuova</div>`;
+    document.getElementById('edCategoryChips').innerHTML = chipsHtml + addBtn;
+  }
+
+  function promptAddCategoryInEditor() {
+    const name = prompt("Nuova categoria (es. Dolci al cucchiaio):");
+    const clean = (name || "").trim();
+    if (!clean) return;
+    addCustomCategory(clean);
+    edSelectedCategory = clean;
+    renderEditorCategoryChips();
   }
 
   function renderEditorAllergens() {
-    document.getElementById('edAllergensRow').innerHTML = ALLERGENS_LIST.map(a => {
+    const row = document.getElementById('edAllergensRow');
+    if (!row) return;
+    row.innerHTML = ALLERGENS_LIST.map(a => {
       const isSel = edSelectedAllergens.includes(a.key);
       return `<div class="cat-chip ${isSel ? 'active' : ''}" onclick="toggleEditorAllergen('${a.key}')">${a.label}</div>`;
     }).join('');
@@ -3779,7 +3458,6 @@
         <div class="swipe-bg del">🗑 Elimina</div>
         <div class="swipe-fg" style="display:flex;justify-content:space-between;align-items:flex-start;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:14px;gap:6px;" onclick="editEditorStep(${idx})">
           <span style="flex:1;font-size:14px;color:var(--text);line-height:1.45;"><strong style="color:var(--primary);">${idx + 1}.</strong> ${escHtml(s.instruction)}</span>
-          ${s.timer > 0 ? `<span class="cat-badge">${s.timer}m</span>` : ''}
         </div>
       </div>
     `).join('');
@@ -3796,17 +3474,12 @@
 
   function addEditorStep() {
     const instr = document.getElementById('newStepInstr').value.trim();
-    let timer = parseInt(document.getElementById('newStepTimer').value, 10) || 0;
+    const timerEl = document.getElementById('newStepTimer');
+    const timer = timerEl ? (parseInt(timerEl.value, 10) || 0) : 0;
     if (!instr) return;
-    if (timer <= 0) {
-      const mMin = instr.match(/(\d+)\s*(?:minuti|minuto|min|m\b)/i);
-      const mHour = instr.match(/(\d+)\s*(?:ore|ora|h\b)/i);
-      if (mMin) timer = parseInt(mMin[1], 10) || 0;
-      else if (mHour) timer = (parseInt(mHour[1], 10) || 0) * 60;
-    }
     edSteps.push({ number: edSteps.length + 1, instruction: instr, timer });
     document.getElementById('newStepInstr').value = '';
-    document.getElementById('newStepTimer').value = '';
+    if (timerEl) timerEl.value = '';
     renderEditorSteps();
   }
 
@@ -4409,17 +4082,25 @@
     const title = document.getElementById('edTitle').value.trim();
     if (!title) { showToast("Inserisci il titolo della ricetta", "⚠️"); return; }
 
+    const prevForSave = editingRecipeId ? allRecipes.find(x => x.id === editingRecipeId) : null;
+    const elSt = document.getElementById('edStation');
+    const elPt = document.getElementById('edPrepTime');
+    const elSv = document.getElementById('edServings');
+    const elDs = document.getElementById('edDescription');
+    const elMp = document.getElementById('edMiseEnPlace');
+    const elNt = document.getElementById('edNotes');
     const payload = {
       type: "save_recipe_json",
       id: editingRecipeId || "",
       title,
       category: edSelectedCategory,
-      station: document.getElementById('edStation').value || "PRIMI",
-      prepTimeMinutes: parseInt(document.getElementById('edPrepTime').value, 10) || 20,
-      servings: parseInt(document.getElementById('edServings').value, 10) || 4,
-      description: document.getElementById('edDescription').value.trim(),
-      miseEnPlace: document.getElementById('edMiseEnPlace').value.trim(),
-      notes: document.getElementById('edNotes').value.trim(),
+      customCategory: edSelectedCategory,
+      station: elSt ? (elSt.value || "PRIMI") : (prevForSave?.stationKey || "PRIMI"),
+      prepTimeMinutes: elPt ? (parseInt(elPt.value, 10) || 20) : (prevForSave?.prepTime || 20),
+      servings: elSv ? (parseInt(elSv.value, 10) || 4) : (prevForSave?.servings || 4),
+      description: elDs ? elDs.value.trim() : (prevForSave?.description || ""),
+      miseEnPlace: elMp ? elMp.value.trim() : (prevForSave?.miseEnPlace || ""),
+      notes: elNt ? elNt.value.trim() : (prevForSave?.notes || ""),
       allergens: edSelectedAllergens,
       ingredients: edIngredients,
       steps: edSteps.map((s, idx) => ({ number: idx + 1, instruction: s.instruction, timer: s.timer || 0 })),
@@ -4443,15 +4124,16 @@
       else switchMainTab('RECIPES');
     } catch (e) {
       // Standalone GitHub Pages / Offline fallback
-      const catObj = CATEGORIES_MAP.find(c => c.key === payload.category) || { key: 'PRIMI', label: 'Primi' };
+      const catLabel = normalizeCategoryKey(payload.customCategory || payload.category) || 'Primi';
       const existingIdx = payload.id ? allRecipes.findIndex(x => x.id === payload.id) : -1;
       const targetId = existingIdx >= 0 ? payload.id : ('local-' + Date.now());
       const prev = existingIdx >= 0 ? allRecipes[existingIdx] : null;
       const localRecipe = {
         id: targetId,
         title: payload.title,
-        category: catObj.label.replace('★ ', ''),
-        categoryKey: catObj.key,
+        category: catLabel,
+        customCategory: catLabel,
+        categoryKey: catLabel,
         station: payload.station,
         stationKey: payload.station,
         servings: payload.servings,
@@ -4664,10 +4346,10 @@
     try {
       const res = await requestAiEnhanceOrLocal(txt);
       if (res && res.ok) {
-        applyStructuredToEditor(res, res.isAiGenerated ? "✨ Scheda ottimizzata con Gemini AI!" : "⚡ Scheda strutturata con Motore Chef!");
+        applyStructuredToEditor(res, res.isAiGenerated ? "✨ Ricetta strutturata con AI" : "⚡ Ricetta strutturata");
       }
     } finally {
-      btn.innerText = "⚡ Elabora Scheda";
+      btn.innerText = "⚡ Elabora";
       closeAiModal();
     }
   }
@@ -4676,12 +4358,12 @@
     if (!document.getElementById('screenEditor').classList.contains('active')) openRecipeEditor(null);
     document.getElementById('edTitle').value = res.title || "Nuova Ricetta";
     edSelectedCategory = normalizeCategoryKey(res.category || "PRIMI");
-    if (res.station) document.getElementById('edStation').value = res.station;
-    document.getElementById('edPrepTime').value = res.prepTimeMinutes || 25;
-    document.getElementById('edServings').value = res.servings || 4;
-    document.getElementById('edDescription').value = res.description || "";
-    document.getElementById('edMiseEnPlace').value = res.miseEnPlace || "";
-    if (res.notes) document.getElementById('edNotes').value = res.notes;
+    const elSt = document.getElementById('edStation'); if (elSt && res.station) elSt.value = res.station;
+    const elPt = document.getElementById('edPrepTime'); if (elPt) elPt.value = res.prepTimeMinutes || 25;
+    const elSv = document.getElementById('edServings'); if (elSv) elSv.value = res.servings || 4;
+    const elDs = document.getElementById('edDescription'); if (elDs) elDs.value = res.description || "";
+    const elMp = document.getElementById('edMiseEnPlace'); if (elMp) elMp.value = res.miseEnPlace || "";
+    const elNt = document.getElementById('edNotes'); if (elNt && res.notes) elNt.value = res.notes;
     if (res.allergens) edSelectedAllergens = res.allergens;
     if (res.ingredients && res.ingredients.length > 0) edIngredients = res.ingredients;
     if (res.steps && res.steps.length > 0) edSteps = res.steps;
@@ -5449,12 +5131,10 @@
 
   function openFullTextRecipeModal() {
     const title = document.getElementById('edTitle').value;
-    const serv = document.getElementById('edServings').value;
-    const prep = document.getElementById('edPrepTime').value;
-    let txt = `Titolo: ${title}\nPorzioni: ${serv}\nTempo: ${prep} min\n\nIngredienti:\n`;
+    let txt = `Titolo: ${title}\n\nIngredienti:\n`;
     edIngredients.forEach(i => { txt += `- ${i.name}: ${i.amount} ${i.unit}\n`; });
-    txt += `\nProcedimento:\n`;
-    edSteps.forEach((s, idx) => { txt += `${idx + 1}. ${s.instruction}${s.timer > 0 ? ' (' + s.timer + ' min)' : ''}\n`; });
+    txt += `\nPassaggi:\n`;
+    edSteps.forEach((s, idx) => { txt += `${idx + 1}. ${s.instruction}\n`; });
     document.getElementById('fullTextEditorArea').value = txt;
     document.getElementById('fullTextModal').classList.add('open');
   }
@@ -5473,12 +5153,12 @@
       ? appSettings.categoryOrder : DEFAULT_CATEGORIES_ORDER;
     const catBox = document.getElementById('recipesMenuCatsBox');
     if (catBox) {
-      catBox.innerHTML = order.map(rawKey => {
+      catBox.innerHTML = order.filter(k => normalizeCategoryKey(k) !== 'PREFERITI').map(rawKey => {
         const key = normalizeCategoryKey(rawKey);
         const label = getCategoryLabel(key);
         const active = selectedCategory === key;
         return `<button type="button" class="shop-chip ${active ? 'active' : ''}" onclick="selectCategory('${key}');closeRecipesAddMenuModal()">${escHtml(label)}</button>`;
-      }).join('') + `<button type="button" class="shop-chip ${onlyQuickPrepWeb ? 'active' : ''}" onclick="toggleQuickPrepWeb();closeRecipesAddMenuModal()">≤ 20 min</button>`;
+      }).join('');
     }
     const sortBox = document.getElementById('recipesMenuSortBox');
     const curSort = (document.getElementById('sortSelect') || {}).value || 'RECENTI';
@@ -5486,9 +5166,7 @@
       const opts = [
         { k: 'MANUALE', l: 'Manuale' },
         { k: 'RECENTI', l: 'Recenti' },
-        { k: 'NOME_AZ', l: 'A-Z' },
-        { k: 'TEMPO_PREP', l: 'Tempo' },
-        { k: 'PORZIONI', l: 'Porzioni' }
+        { k: 'NOME_AZ', l: 'A-Z' }
       ];
       sortBox.innerHTML = opts.map(o =>
         `<button type="button" class="shop-chip ${curSort === o.k ? 'active' : ''}" onclick="setRecipeSortWeb('${o.k}');closeRecipesAddMenuModal()">${o.l}</button>`
@@ -6085,16 +5763,8 @@
     const t = taskId ? allTasks.find(x => x.id === taskId) : null;
     tmRepeatDays = t && Array.isArray(t.repeatDays) ? t.repeatDays.slice() : [];
     tmColorIndex = t ? Math.max(0, Math.min(4, parseInt(t.colorIndex, 10) || 0)) : 0;
-    document.getElementById('taskModalHeader').innerText = t ? "Modifica Attività" : "Nuova Attività";
+    document.getElementById('taskModalHeader').innerText = t ? "Modifica" : "Nuova voce";
     document.getElementById('tmTitle').value = t ? t.title : "";
-    document.getElementById('tmStation').value = t ? (t.stationKey || "PRIMI") : "PRIMI";
-    document.getElementById('tmDay').value = t ? (t.day || selectedPlannerDay) : selectedPlannerDay;
-    document.getElementById('tmShift').value = t ? (t.shiftKey || "MISE_EN_PLACE") : "MISE_EN_PLACE";
-    document.getElementById('tmAssignedTo').value = t ? t.assignedTo : "Brigata";
-    document.getElementById('tmPortions').value = t ? (t.portions || 0) : 0;
-    document.getElementById('tmMinutes').value = t ? (t.minutes || 25) : 25;
-    document.getElementById('tmPriority').value = t ? (t.priorityKey || "MEDIA") : "MEDIA";
-    document.getElementById('tmNotes').value = t ? (t.notes || "") : "";
     renderTaskModalColorPicker();
     renderRepeatDaysRow('tmRepeatDaysRow', tmRepeatDays, 'tmRepeatHint', 'tm');
     document.getElementById('taskEditorModal').classList.add('open');
@@ -6103,28 +5773,29 @@
 
   async function saveTaskFromModal() {
     const title = document.getElementById('tmTitle').value.trim();
-    if (!title) { showToast("Inserisci la descrizione del compito", "⚠️"); return; }
+    if (!title) { showToast("Inserisci un titolo", "⚠️"); return; }
 
+    const existing = editingTaskId ? allTasks.find(x => x.id === editingTaskId) : null;
     const params = {
       type: editingTaskId ? 'edit_task' : 'add_task',
       id: editingTaskId || '',
       title,
       colorIndex: String(Math.max(0, Math.min(4, tmColorIndex || 0))),
-      station: document.getElementById('tmStation').value,
-      day: tmRepeatDays[0] || document.getElementById('tmDay').value,
-      dateIso: tmRepeatDays.length > 0 ? '' : selectedPlannerDateIso,
+      station: existing ? (existing.stationKey || 'PRIMI') : 'PRIMI',
+      day: tmRepeatDays[0] || (existing ? (existing.day || selectedPlannerDay) : selectedPlannerDay),
+      dateIso: tmRepeatDays.length > 0 ? '' : (existing && existing.dateIso ? existing.dateIso : selectedPlannerDateIso),
       repeatDays: tmRepeatDays.join(','),
-      shift: document.getElementById('tmShift').value,
-      assignedTo: document.getElementById('tmAssignedTo').value.trim() || 'Brigata',
-      portions: document.getElementById('tmPortions').value || '0',
-      minutes: document.getElementById('tmMinutes').value || '25',
-      priority: document.getElementById('tmPriority').value,
-      notes: document.getElementById('tmNotes').value.trim()
+      shift: existing ? (existing.shiftKey || 'MISE_EN_PLACE') : 'MISE_EN_PLACE',
+      assignedTo: existing ? (existing.assignedTo || 'Brigata') : 'Brigata',
+      portions: String(existing ? (existing.portions || 0) : 0),
+      minutes: String(existing ? (existing.minutes || 25) : 25),
+      priority: existing ? (existing.priorityKey || 'MEDIA') : 'MEDIA',
+      notes: existing ? (existing.notes || '') : ''
     };
     await postFormAction(params);
     closeTaskEditorModal();
     await loadAllData(false);
-    showToast("Attività salvata!");
+    showToast("Salvato!");
   }
 
   function openTaskFromRecipeModal() {
@@ -6248,17 +5919,8 @@
 
   // TAB 3: SERVER, TABELLE & PROFILO
   function switchServerSubTab(idx) {
-    for (let i = 0; i < 3; i++) {
-      document.getElementById('serverSub' + i).style.display = (i === idx) ? 'block' : 'none';
-      document.getElementById('subTabBtn' + i).className = (i === idx) ? 'btn btn-tint' : 'btn btn-surface';
-    }
-    if (idx === 1) {
-      runUnitConversion();
-      calcDoughHydration();
-      calcPanMultiplier();
-      calcWasteYield();
-      renderKitchenTables();
-    }
+    const s2 = document.getElementById('serverSub2');
+    if (s2) s2.style.display = 'block';
   }
 
   function copyServerUrl() {
@@ -6814,15 +6476,15 @@
   }
 
   async function saveProfileSettings() {
-    const rest = document.getElementById('profRestName').value.trim() || "Brigata Centrale";
-    const chef = document.getElementById('profChefName').value.trim() || "Executive Chef";
-    const esp = document.getElementById('profShowEsp32').checked;
-    appSettings.restaurantName = rest;
-    appSettings.chefName = chef;
-    appSettings.showEsp32Option = esp;
+    const restEl = document.getElementById('profRestName');
+    const chefEl = document.getElementById('profChefName');
+    const espEl = document.getElementById('profShowEsp32');
+    if (restEl) appSettings.restaurantName = restEl.value.trim();
+    if (chefEl) appSettings.chefName = chefEl.value.trim();
+    if (espEl) appSettings.showEsp32Option = espEl.checked;
     await syncSettingsWithServer();
     await loadAllData(false);
-    showToast("Impostazioni di brigata salvate e sincronizzate!");
+    showToast("Impostazioni salvate!");
   }
 
   let lastExtractedSocialImage = null;
@@ -7074,48 +6736,134 @@
     showToast("File .TXT scaricato!", "💾");
   }
 
-  function openCategoryOrderModal() {
-    if (!Array.isArray(appSettings.categoryOrder) || appSettings.categoryOrder.length === 0) {
-      appSettings.categoryOrder = DEFAULT_CATEGORIES_ORDER.slice();
+  function syncCategoriesToServer() {
+    saveCachedState();
+    postFormAction({
+      type: 'update_settings',
+      restaurantName: appSettings.restaurantName,
+      chefName: appSettings.chefName,
+      themeColor: appSettings.themeColor,
+      showEsp32Option: String(appSettings.showEsp32Option),
+      categoryOrder: (appSettings.categoryOrder || DEFAULT_CATEGORIES_ORDER).join(',')
+    }).catch(() => {});
+  }
+
+  function addCustomCategory(name) {
+    const clean = (name || '').trim();
+    if (!clean) return;
+    const current = getAllRecipeCategories();
+    if (current.some(c => c.toLowerCase() === clean.toLowerCase())) return;
+    appSettings.categoryOrder = current.concat([clean]);
+    syncCategoriesToServer();
+    renderRecipes();
+  }
+
+  function addCustomCategoryFromModal() {
+    const inp = document.getElementById('newCustomCatInput');
+    if (!inp) return;
+    const clean = inp.value.trim();
+    if (!clean) return;
+    addCustomCategory(clean);
+    inp.value = '';
+    renderCategoryOrderList();
+    showToast(`Categoria "${clean}" aggiunta`);
+  }
+
+  function renameCustomCategory(oldName, newName) {
+    const cleanNew = (newName || '').trim();
+    if (!cleanNew || cleanNew === oldName) return;
+    const current = getAllRecipeCategories();
+    appSettings.categoryOrder = current.map(c => c.toLowerCase() === oldName.toLowerCase() ? cleanNew : c);
+    allRecipes.forEach(r => {
+      if (getRecipeCategoryName(r).toLowerCase() === oldName.toLowerCase()) {
+        r.category = cleanNew;
+        r.customCategory = cleanNew;
+        r.categoryKey = cleanNew;
+      }
+    });
+    if (expandedMacrosWeb[oldName]) {
+      delete expandedMacrosWeb[oldName];
+      expandedMacrosWeb[cleanNew] = true;
     }
+    syncCategoriesToServer();
+    renderCategoryOrderList();
+    renderRecipes();
+    showToast(`Rinominata in "${cleanNew}"`);
+  }
+
+  function promptRenameCategory(oldName) {
+    const next = prompt(`Rinomina categoria "${oldName}":`, oldName);
+    if (next && next.trim() && next.trim() !== oldName) {
+      renameCustomCategory(oldName, next.trim());
+    }
+  }
+
+  function deleteCustomCategoryConfirmed(delName) {
+    const current = getAllRecipeCategories();
+    const remaining = current.filter(c => c.toLowerCase() !== delName.toLowerCase());
+    const fallback = remaining.length > 0 ? remaining[0] : 'Generale';
+    appSettings.categoryOrder = remaining.length > 0 ? remaining : [fallback];
+    allRecipes.forEach(r => {
+      if (getRecipeCategoryName(r).toLowerCase() === delName.toLowerCase()) {
+        r.category = fallback;
+        r.customCategory = fallback;
+        r.categoryKey = fallback;
+      }
+    });
+    delete expandedMacrosWeb[delName];
+    delete macroSearchOpenWeb[delName];
+    delete macroSearchQueriesWeb[delName];
+    syncCategoriesToServer();
+    renderCategoryOrderList();
+    renderRecipes();
+    showToast(`Categoria "${delName}" eliminata`);
+  }
+
+  function confirmDeleteCustomCategory(delName) {
+    showConfirmModal(
+      'Elimina categoria',
+      `Vuoi eliminare "${delName}"? Le ricette verranno spostate nella prima categoria disponibile.`,
+      () => deleteCustomCategoryConfirmed(delName)
+    );
+  }
+
+  function openCategoryOrderModal() {
+    appSettings.categoryOrder = getAllRecipeCategories();
     renderCategoryOrderList();
     document.getElementById('catOrderModal').classList.add('open');
   }
   function closeCategoryOrderModal() { document.getElementById('catOrderModal').classList.remove('open'); }
   async function saveCategoryOrderModal() {
     closeCategoryOrderModal();
-    renderCategoryChips();
-    await postFormAction({
-      type: 'update_settings',
-      restaurantName: appSettings.restaurantName,
-      chefName: appSettings.chefName,
-      themeColor: appSettings.themeColor,
-      showEsp32Option: String(appSettings.showEsp32Option),
-      categoryOrder: appSettings.categoryOrder.join(',')
-    });
-    showToast("Ordine categorie aggiornato!");
+    renderRecipes();
+    syncCategoriesToServer();
+    showToast("Categorie aggiornate!");
   }
   function renderCategoryOrderList() {
-    const order = appSettings.categoryOrder || DEFAULT_CATEGORIES_ORDER;
-    document.getElementById('catOrderList').innerHTML = order.map((catKey, idx) => `
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--surface);border-radius:12px;">
-        <span style="font-weight:700;">${idx + 1}. ${escHtml(getCategoryLabel(normalizeCategoryKey(catKey)))}</span>
-        <div style="display:flex;gap:6px;">
-          <button class="btn btn-surface" style="padding:4px 10px;" onclick="moveCategoryOrder(${idx}, -1)">↑</button>
-          <button class="btn btn-surface" style="padding:4px 10px;" onclick="moveCategoryOrder(${idx}, 1)">↓</button>
+    const order = getAllRecipeCategories();
+    appSettings.categoryOrder = order;
+    document.getElementById('catOrderList').innerHTML = order.map((catName, idx) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 10px;background:var(--surface);border-radius:12px;">
+        <span style="font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(catName)}</span>
+        <div style="display:flex;gap:4px;flex-shrink:0;">
+          <button class="btn btn-surface" style="padding:5px 9px;" onclick="moveCategoryOrder(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>↑</button>
+          <button class="btn btn-surface" style="padding:5px 9px;" onclick="moveCategoryOrder(${idx}, 1)" ${idx === order.length - 1 ? 'disabled' : ''}>↓</button>
+          <button class="btn btn-surface" style="padding:5px 9px;" data-cat="${escHtml(catName)}" onclick="promptRenameCategory(this.dataset.cat)" title="Rinomina">✎</button>
+          <button class="btn btn-danger" style="padding:5px 9px;" data-cat="${escHtml(catName)}" onclick="confirmDeleteCustomCategory(this.dataset.cat)" ${order.length <= 1 ? 'disabled' : ''} title="Elimina">🗑</button>
         </div>
       </div>
     `).join('');
   }
   function moveCategoryOrder(idx, dir) {
-    const arr = appSettings.categoryOrder;
+    const arr = getAllRecipeCategories();
     const target = idx + dir;
     if (target < 0 || target >= arr.length) return;
     const tmp = arr[idx];
     arr[idx] = arr[target];
     arr[target] = tmp;
+    appSettings.categoryOrder = arr;
     renderCategoryOrderList();
-    renderCategoryChips();
+    renderRecipes();
   }
 
   function openTimerSheet() {
@@ -7134,7 +6882,7 @@
   }
   function startCustomSheetTimer() {
     const min = parseInt(document.getElementById('customTimerMin').value, 10) || 5;
-    const lbl = document.getElementById('customTimerLabel').value.trim() || "Timer Linea";
+    const lbl = document.getElementById('customTimerLabel').value.trim() || "Timer";
     startKitchenTimer(min, lbl);
     showToast(`Timer "${lbl}" (${min} min) avviato`, "⏱");
   }
@@ -7442,7 +7190,7 @@
       });
     } else if (t === 'update_settings') {
       if (paramsObj.categoryOrder) {
-        appSettings.categoryOrder = paramsObj.categoryOrder.split(',').map(normalizeCategoryKey);
+        appSettings.categoryOrder = getNormalizedCategoryList(paramsObj.categoryOrder.split(','));
       }
       if (paramsObj.todoColors) {
         try {
@@ -8149,7 +7897,7 @@
         window.history.replaceState({}, document.title, window.location.pathname);
         if (shortcut === 'new_recipe') setTimeout(() => openEditor(null), 200);
         else if (shortcut === 'planner') setTimeout(() => switchMainTab('PLANNER'), 150);
-        else if (shortcut === 'calculators') setTimeout(() => { switchMainTab('SERVER_TOOLS'); switchServerSubTab(1); }, 150);
+        else if (shortcut === 'calculators') setTimeout(() => switchMainTab('SERVER_TOOLS'), 150);
         return;
       }
       const shared = params.get('url') || params.get('text') || params.get('share') || params.get('title');
@@ -8183,10 +7931,8 @@
     const sStrip = document.getElementById('shopDragCatStrip');
     if (rStrip) {
       if (show && dragType === 'recipe') {
-        const order = (Array.isArray(appSettings.categoryOrder) ? appSettings.categoryOrder : DEFAULT_CATEGORIES_ORDER)
-          .map(normalizeCategoryKey)
-          .filter(k => k !== 'TUTTE' && k !== 'PREFERITI');
-        rStrip.innerHTML = order.map(k => `<div class="drag-cat-pill" data-drop-recipe-cat="${escHtml(k)}">${escHtml(getCategoryLabel(k))}</div>`).join('');
+        const order = getAllRecipeCategories();
+        rStrip.innerHTML = order.map(k => `<div class="drag-cat-pill" data-drop-recipe-cat="${escHtml(k)}">${escHtml(k)}</div>`).join('');
         rStrip.classList.add('open');
       } else {
         rStrip.classList.remove('open');
@@ -8233,6 +7979,7 @@
   function triggerSwipeEdit(swipeType, id, recipeId) {
     if (swipeType === 'task') openTaskEditorModal(id);
     else if (swipeType === 'recipe') openRecipeEditor(id);
+    else if (swipeType === 'macro') promptRenameCategory(id);
     else if (swipeType === 'shopping') openShoppingEditModal(id);
     else if (swipeType === 'ed_ing') editEditorIngredient(parseInt(id, 10));
     else if (swipeType === 'ed_step') editEditorStep(parseInt(id, 10));
@@ -8246,6 +7993,8 @@
       deleteTaskNow(id);
     } else if (swipeType === 'recipe') {
       deleteRecipeNow(id);
+    } else if (swipeType === 'macro') {
+      confirmDeleteCustomCategory(id);
     } else if (swipeType === 'shopping') {
       const it = shoppingItems.find(x => x.id === id);
       showConfirmModal('Eliminare articolo?', `Vuoi eliminare "${it ? it.name : 'questo articolo'}"?`, () => {
@@ -8357,7 +8106,8 @@
         const r = allRecipes.find(x => x.id === id);
         if (r && newCat) {
           r.categoryKey = newCat;
-          r.category = getCategoryLabel(newCat).replace('★ ', '');
+          r.customCategory = newCat;
+          r.category = newCat;
           saveCachedState();
           postFormAction({ type: 'move_recipe_category', id, category: newCat });
           renderRecipes();

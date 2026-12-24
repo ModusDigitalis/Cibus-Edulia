@@ -86,7 +86,7 @@ fun RicetteBottomBar(
         NavItem(
             tab = MainNavigationTab.PLANNER,
             title = "To-Do",
-            testTagSuffix = "to-do linea",
+            testTagSuffix = "to-do",
             activeIcon = Icons.Filled.CalendarMonth,
             inactiveIcon = Icons.Outlined.CalendarMonth
         ),
@@ -107,7 +107,7 @@ fun RicetteBottomBar(
         NavItem(
             tab = MainNavigationTab.SERVER_TOOLS,
             title = "Impostazioni",
-            testTagSuffix = "studio & rete",
+            testTagSuffix = "impostazioni",
             activeIcon = Icons.Filled.Dns,
             inactiveIcon = Icons.Outlined.Dns
         )

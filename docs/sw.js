@@ -1,4 +1,4 @@
-const PWA_VERSION = 'cibus-edulia-pwa-v1.6.0';
+const PWA_VERSION = 'cibus-edulia-pwa-v1.8.0';
 const API_CACHE = 'cibus-edulia-api-v1';
 
 const APP_SHELL_URLS = [

@@ -100,6 +100,7 @@ import com.example.ui.theme.RicetteSurfaceHighlight
 import com.example.ui.theme.RicetteTextMuted
 import com.example.ui.theme.RicetteTextPrimary
 import com.example.ui.theme.RicetteTextSecondary
+import com.example.model.DefaultRecipeCategories
 import com.example.ui.viewmodel.MainNavigationTab
 import com.example.ui.viewmodel.RecipeViewModel
 
@@ -202,6 +203,7 @@ fun RicetteApp(
     val isScanningSubnet by viewModel.isScanningSubnet.collectAsState()
     var isScannerOpen by remember { mutableStateOf(false) }
     var isProfileOpen by remember { mutableStateOf(false) }
+    var addRecipePreselectedCategory by remember { mutableStateOf<String?>(null) }
 
     // Combined tools / server sub-tab selector (Default to SETTINGS so Impostazioni opens immediately)
     var toolsSubTab by remember { mutableStateOf("SETTINGS") } // "SETTINGS", "SERVER", "TABELLE"
@@ -334,6 +336,8 @@ fun RicetteApp(
                         editingRecipe != null -> {
                             AddEditRecipeScreen(
                                 recipeToEdit = editingRecipe,
+                                availableCategories = DefaultRecipeCategories.normalizedList(settings.categoryOrder),
+                                onAddCustomCategory = { viewModel.addCustomCategory(it) },
                                 onDismiss = { viewModel.closeEditRecipe() },
                                 onSaveRecipe = { updated -> viewModel.updateRecipe(updated) }
                             )
@@ -373,8 +377,17 @@ fun RicetteApp(
 
                     showAddRecipeDialog -> {
                         AddEditRecipeScreen(
-                            onDismiss = { viewModel.closeAddRecipe() },
-                            onSaveRecipe = { newRecipe -> viewModel.addRecipe(newRecipe) }
+                            availableCategories = DefaultRecipeCategories.normalizedList(settings.categoryOrder),
+                            initialCategoryName = addRecipePreselectedCategory,
+                            onAddCustomCategory = { viewModel.addCustomCategory(it) },
+                            onDismiss = {
+                                addRecipePreselectedCategory = null
+                                viewModel.closeAddRecipe()
+                            },
+                            onSaveRecipe = { newRecipe ->
+                                addRecipePreselectedCategory = null
+                                viewModel.addRecipe(newRecipe)
+                            }
                         )
                     }
 
@@ -424,7 +437,14 @@ fun RicetteApp(
                                     onSearchQueryChanged = { viewModel.setSearchQuery(it) },
                                     onToggleSearch = { viewModel.toggleSearch() },
                                     onToggleGridView = { viewModel.toggleGridView() },
-                                    onAddRecipeClick = { viewModel.openAddRecipe() },
+                                    onAddRecipeClick = {
+                                        addRecipePreselectedCategory = null
+                                        viewModel.openAddRecipe()
+                                    },
+                                    onAddRecipeInCategory = { catName ->
+                                        addRecipePreselectedCategory = catName
+                                        viewModel.openAddRecipe()
+                                    },
                                     onOpenTxtDialog = { viewModel.openTxtDialog() },
                                     onOpenSocialWebImport = { viewModel.openSocialWebImportDialog() },
                                     onOpenScanner = { isScannerOpen = true },
@@ -436,8 +456,12 @@ fun RicetteApp(
                                     onDeleteRecipe = { id -> viewModel.deleteRecipe(id) },
                                     onReorderRecipes = { fromId, toId -> viewModel.reorderRecipes(fromId, toId) },
                                     onChangeRecipeCategory = { id, cat -> viewModel.changeRecipeCategory(id, cat) },
+                                    onChangeRecipeCustomCategory = { id, catName -> viewModel.changeRecipeCustomCategory(id, catName) },
                                     onPlanRecipeInLine = { recipe -> viewModel.openRecipeDetail(recipe.id) },
                                     onMoveCategoryOrder = { from, to -> viewModel.moveCategoryOrder(from, to) },
+                                    onAddCustomCategory = { name -> viewModel.addCustomCategory(name) },
+                                    onRenameCustomCategory = { oldName, newName -> viewModel.renameCustomCategory(oldName, newName) },
+                                    onDeleteCustomCategory = { name -> viewModel.deleteCustomCategory(name) },
                                     onSyncRemoteServer = { ip, onPrompt, onError ->
                                         viewModel.syncFromRemoteServer(ip, onPrompt, onError)
                                     },
@@ -489,100 +513,14 @@ fun RicetteApp(
                             }
 
                             MainNavigationTab.SERVER_TOOLS -> {
-                                Column(modifier = Modifier.fillMaxSize()) {
-                                    // iOS Segmented Sub-Tab Switcher (Impostazioni first for clarity!)
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 18.dp, vertical = 10.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        val tabs = listOf(
-                                            Triple("SETTINGS", "Aspetto", Icons.Outlined.Tune),
-                                            Triple("SERVER", "Rete", Icons.Outlined.Dns),
-                                            Triple("TABELLE", "Calcoli", Icons.Outlined.Calculate)
-                                        )
-                                        tabs.forEach { (key, label, icon) ->
-                                            val isSel = toolsSubTab == key
-                                            val bg by animateColorAsState(
-                                                targetValue = if (isSel) RicetteGreenTint else RicetteSurfaceHighlight,
-                                                label = "subTabBg"
-                                            )
-                                            Row(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .clip(RoundedCornerShape(14.dp))
-                                                    .background(bg)
-                                                    .border(
-                                                        width = 1.dp,
-                                                        color = if (isSel) RicetteGreenPrimary else RicetteCardBorder,
-                                                        shape = RoundedCornerShape(14.dp)
-                                                    )
-                                                    .clickable { toolsSubTab = key }
-                                                    .padding(vertical = 11.dp, horizontal = 6.dp),
-                                                horizontalArrangement = Arrangement.Center,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Icon(
-                                                    imageVector = icon,
-                                                    contentDescription = null,
-                                                    tint = if (isSel) RicetteGreenPrimary else RicetteTextSecondary,
-                                                    modifier = Modifier.size(15.dp)
-                                                )
-                                                Spacer(modifier = Modifier.width(5.dp))
-                                                Text(
-                                                    text = label,
-                                                    fontFamily = PlusJakartaSans,
-                                                    color = if (isSel) RicetteGreenPrimary else RicetteTextPrimary,
-                                                    fontSize = 12.sp,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    maxLines = 1
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    AnimatedContent(
-                                        targetState = toolsSubTab,
-                                        transitionSpec = {
-                                            fadeIn(animationSpec = tween(200, easing = FastOutSlowInEasing))
-                                                .togetherWith(fadeOut(animationSpec = tween(140)))
-                                        },
-                                        label = "toolsSubTabTransition"
-                                    ) { currentSubTab ->
-                                        when (currentSubTab) {
-                                            "SERVER" -> {
-                                                LocalServerScreen(
-                                                    isServerRunning = isServerRunning,
-                                                    serverIp = serverIp,
-                                                    port = viewModel.serverPort,
-                                                    onToggleServer = { start -> viewModel.toggleLocalServer(start) },
-                                                    settings = settings,
-                                                    onUpdateSettings = { viewModel.updateSettings(it) },
-                                                    onSyncRemoteServer = { ip, onPrompt, onError ->
-                                                        viewModel.syncFromRemoteServer(ip, onPrompt, onError)
-                                                    },
-                                                    onScanSubnet = { onResult -> viewModel.scanSubnetForKitchenServer(onResult) },
-                                                    isScanningSubnet = isScanningSubnet,
-                                                    onOpenTxtDialog = { viewModel.openTxtDialog() }
-                                                )
-                                            }
-                                            "TABELLE" -> {
-                                                TablesScreen()
-                                            }
-                                            "SETTINGS" -> {
-                                                ProfileScreen(
-                                                    recipes = allRecipes,
-                                                    settings = settings,
-                                                    onUpdateSettings = { viewModel.updateSettings(it) },
-                                                    onOpenLocalServer = { toolsSubTab = "SERVER" },
-                                                    onOpenTxtDialog = { viewModel.openTxtDialog() },
-                                                    onClearAllData = { viewModel.clearAllAppData() }
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
+                                ProfileScreen(
+                                    recipes = allRecipes,
+                                    settings = settings,
+                                    onUpdateSettings = { viewModel.updateSettings(it) },
+                                    onOpenLocalServer = {},
+                                    onOpenTxtDialog = { viewModel.openTxtDialog() },
+                                    onClearAllData = { viewModel.clearAllAppData() }
+                                )
                             }
 
                             MainNavigationTab.PROFILE -> {
